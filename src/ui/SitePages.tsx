@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Instagram, MessageCircle, PackageCheck, Sparkles } from 'lucide-react'
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import type { StoreSettings } from '../data/defaults'
 import type { Product } from '../lib/catalog'
 import { brl, usd } from '../lib/pricing'
@@ -15,9 +15,7 @@ function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; 
 
 function OrbitalRings() {
   const reduced = useReducedMotion()
-  const pointerX = useSpring(useMotionValue(0), { stiffness: 70, damping: 24, mass: 0.8 })
-  const pointerY = useSpring(useMotionValue(0), { stiffness: 70, damping: 24, mass: 0.8 })
-  return <motion.div className="hero-orbit-stage" style={{ x: pointerX, y: pointerY }} aria-hidden="true">
+  return <motion.div className="hero-orbit-stage" aria-hidden="true">
     <svg className="hero-orbit-svg" viewBox="0 0 520 520" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
       <defs>
         <linearGradient id="orbit-gold" x1="0" y1="0" x2="520" y2="520" gradientUnits="userSpaceOnUse"><stop stopColor="#E5C158" stopOpacity=".12"/><stop offset=".48" stopColor="#F0D99A" stopOpacity=".88"/><stop offset="1" stopColor="#D4AF37" stopOpacity=".16"/></linearGradient>

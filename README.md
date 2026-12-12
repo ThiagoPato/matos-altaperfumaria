@@ -13,16 +13,9 @@ Vitrine multipágina responsiva com React, TypeScript, Vite e React Router. A lo
 
 ## Cotação USD/BRL
 
-O serviço `supabase/functions/usd-rate/index.ts` consulta a AwesomeAPI e usa a Frankfurter como fallback. A cotação é indicativa; a AwesomeAPI informa valores em tempo real com cache de um minuto sem chave, e a Frankfurter fornece taxas de referência que podem ser atualizadas ao longo do dia. [Documentação AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas) · [Documentação Frankfurter](https://frankfurter.dev/).
+O painel autenticado consulta a Frankfurter e usa a ExchangeRate-API como contingência. Ao abrir o painel e a cada 30 minutos enquanto um administrador estiver conectado, a cotação é salva no Supabase pela RPC protegida para administradores. O botão “Atualizar cotação” também faz a atualização manual. A vitrine pública usa a última cotação persistida; se nenhum administrador estiver conectado, a taxa fica com o último valor salvo. [Frankfurter](https://frankfurter.dev/) · [ExchangeRate-API](https://www.exchangerate-api.com/docs/free).
 
-Depois de instalar e autenticar o Supabase CLI:
-
-```sh
-supabase link --project-ref SEU_PROJECT_REF
-supabase functions deploy usd-rate
-```
-
-As variáveis internas `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são disponibilizadas às Edge Functions pelo Supabase. O site atualiza a cotação ao abrir e a cada cinco minutos; o serviço mantém a última cotação válida em `store_settings` e recalcula os produtos USD em BRL. Não coloque a chave service role no Cloudflare Pages nem em variáveis `VITE_*`.
+Não é necessário instalar o Supabase CLI, publicar Edge Function nem adicionar chave `service_role` no Cloudflare. A chave pública anon permanece no navegador; a RPC valida a função administrativa no token antes de alterar preços.
 
 ## Cloudflare Pages
 

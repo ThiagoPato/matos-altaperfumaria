@@ -5,7 +5,7 @@ import { defaultSettings, type EditorialContent, type StoreSettings } from '../d
 import { loadProducts, type Product } from '../lib/catalog'
 import { IMAGE_LIMIT, VIDEO_LIMIT, type ValidatedMedia } from '../lib/media'
 import { supabase } from '../lib/supabase'
-import { refreshUsdRate } from '../lib/usdRate'
+import { fetchUsdQuote } from '../lib/usdRate'
 import { MediaControls } from './Catalog'
 
 type Tab = 'settings' | 'products' | 'discounts' | 'orders' | 'media'
@@ -68,12 +68,17 @@ export default function AdminPanel() {
   }, [])
   useEffect(() => { if (isAdmin) void refresh() }, [isAdmin, refresh])
   useEffect(() => {
-    if (!isAdmin) return
+    if (!isAdmin || !supabase) return
     const updateRateAndPanel = async () => {
-      try { await refreshUsdRate(); await refresh() } catch { /* mantém a última cotação válida */ }
+      try {
+        const quote = await fetchUsdQuote()
+        const { error } = await supabase.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
+        if (error) throw error
+        await refresh()
+      } catch { /* mantém a última cotação válida */ }
     }
     void updateRateAndPanel()
-    const timer = window.setInterval(() => { void updateRateAndPanel() }, 5 * 60 * 1000)
+    const timer = window.setInterval(() => { void updateRateAndPanel() }, 30 * 60 * 1000)
     return () => window.clearInterval(timer)
   }, [isAdmin, refresh])
   useEffect(() => () => { toastTimers.current.forEach((timer) => window.clearTimeout(timer)); toastTimers.current.clear() }, [])
@@ -105,9 +110,12 @@ export default function AdminPanel() {
   async function updateExchangeRate() {
     setBusy(true)
     try {
-      const result = await refreshUsdRate()
+      if (!supabase) throw new Error('Supabase ainda não está configurado.')
+      const quote = await fetchUsdQuote()
+      const { error } = await supabase.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
+      if (error) throw error
       await refresh()
-      if (result) showNotice('Cotação atualizada: ' + money.format(result.rate) + ' por USD · ' + result.source, false, 'info')
+      showNotice('Cotação atualizada: ' + money.format(quote.rate) + ' por USD · ' + quote.source, false, 'info')
     } catch (error) {
       showNotice('Não foi possível atualizar a cotação: ' + (error instanceof Error ? error.message : 'erro inesperado'), true)
     } finally { setBusy(false) }

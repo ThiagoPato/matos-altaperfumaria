@@ -6,7 +6,6 @@ import { defaultSettings, type StoreSettings } from '../data/defaults'
 import { loadStoreSettings, whatsappLink } from '../lib/settings'
 import { loadProducts, type Product } from '../lib/catalog'
 import { supabase } from '../lib/supabase'
-import { refreshUsdRate } from '../lib/usdRate'
 import { type ValidatedMedia } from '../lib/media'
 import Catalog, { type CartLine } from './Catalog'
 import CartDrawer from './CartDrawer'
@@ -66,16 +65,7 @@ export default function App() {
     setProductsLoading(false)
   }, [])
 
-  const syncRateAndCatalog = useCallback(async () => {
-    try { await refreshUsdRate() } catch { /* mantém a última cotação salva no Supabase */ }
-    await refreshCatalog()
-  }, [refreshCatalog])
-
-  useEffect(() => {
-    void syncRateAndCatalog()
-    const timer = window.setInterval(() => { void syncRateAndCatalog() }, 5 * 60 * 1000)
-    return () => window.clearInterval(timer)
-  }, [syncRateAndCatalog])
+  useEffect(() => { void refreshCatalog() }, [refreshCatalog])
 
   useEffect(() => {
     try { localStorage.setItem('matos-cart-v1', JSON.stringify(cartLines)) } catch { /* armazenamento local pode estar desativado */ }

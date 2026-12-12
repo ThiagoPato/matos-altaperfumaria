@@ -44,7 +44,7 @@ as $$
 declare
   v_count integer;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
+  if not public.is_store_admin() then
     raise exception 'Not allowed to update the exchange rate';
   end if;
   if p_rate is null or p_rate < 0.01 or p_rate > 100 then
@@ -67,5 +67,5 @@ begin
 end;
 $$;
 
-revoke all on function public.apply_usd_rate(numeric, timestamptz) from public, anon, authenticated;
-grant execute on function public.apply_usd_rate(numeric, timestamptz) to service_role;
+revoke all on function public.apply_usd_rate(numeric, timestamptz) from public, anon;
+grant execute on function public.apply_usd_rate(numeric, timestamptz) to authenticated;

@@ -169,3 +169,26 @@ button,a,.catalog-filters button,.product-thumbnails button,.gallery-arrow{ -web
  .catalog-exchange-rate{grid-column:1;justify-self:start;align-items:flex-start;min-width:0;width:auto;max-width:100%;margin-top:0;padding:9px 12px;text-align:left}
  .catalog-exchange-rate strong{font-size:18px}
 }
+
+
+/* Hero leve: órbitas estáticas em SVG, sem animações concorrentes por grupo. */
+.hero-orbit-stage{transform:none!important;transition:none!important;will-change:auto!important}
+.hero-orbit-svg{width:min(112%,560px);height:auto;transform:none!important}
+.orbit-back,.orbit-mid,.orbit-front{animation:none!important;transform:none!important}
+.bottle{animation:perfume-float 8s ease-in-out infinite;will-change:transform}
+@keyframes perfume-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-7px,0)}}
+
+/* Intro curta da marca, exibida somente na primeira visita da sessão. */
+.page-intro{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 48%,#3a2b1e 0%,#201914 48%,#15110f 100%);color:#f0e6d5;animation:intro-screen-in .35s ease-out both;pointer-events:none}
+.page-intro-mark{font:italic 76px/.9 'Playfair Display',Georgia,serif;letter-spacing:-.12em;color:#d7b878;text-shadow:0 5px 24px #d1aa5b35}
+.page-intro-mark span{display:inline-block;transform:translate(-5px,10px);color:#f0d9a5}
+.page-intro-rule{width:0;height:1px;background:linear-gradient(90deg,transparent,#d7b878,transparent);animation:intro-rule-in .75s .25s ease-out forwards}
+.page-intro strong{font:400 27px/1 'Playfair Display',Georgia,serif;letter-spacing:.24em;padding-left:.24em;opacity:0;animation:intro-copy-in .55s .45s ease-out forwards}
+.page-intro small{font:500 8px/1.5 'DM Sans',sans-serif;letter-spacing:.42em;padding-left:.42em;color:#c6a66f;opacity:0;animation:intro-copy-in .55s .58s ease-out forwards}
+.page-intro-reduced{animation:none}
+.page-intro-reduced .page-intro-rule{animation:none;width:110px}
+.page-intro-reduced strong,.page-intro-reduced small{animation:none;opacity:1}
+@keyframes intro-screen-in{from{opacity:0}to{opacity:1}}
+@keyframes intro-rule-in{to{width:150px}}
+@keyframes intro-copy-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.bottle{animation:none!important;will-change:auto}.page-intro,.page-intro *{animation:none!important;transition:none!important}.page-intro-rule{width:110px}.page-intro strong,.page-intro small{opacity:1}}

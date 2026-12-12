@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Instagram, MessageCircle, PackageCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Instagram, Mail, MessageCircle, PackageCheck, Phone, Send, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { StoreSettings } from '../data/defaults'
 import type { Product } from '../lib/catalog'
@@ -149,6 +149,52 @@ export function ProductPage({ products, settings, onAdd }: { products: Product[]
 export function AboutPage({ settings }: { settings: StoreSettings }) {
   const help = whatsappLink(settings)
   return <main className="about-page section-pad"><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> SOBRE A {settings.store_name.toLocaleUpperCase('pt-BR')}</p><h1>{settings.editorial_line}</h1><p className="about-lead">{settings.editorial_content.about_story}</p><div className="about-grid"><article><Sparkles /><h2>Curadoria com intenção</h2><p>{settings.editorial_content.curator_note}</p><p>{settings.editorial_content.curation_intro}</p></article><article><PackageCheck /><h2>Encomenda e envio</h2><p>{settings.shipping_text}</p><p>{settings.editorial_content.order_policy}</p><p>{settings.editorial_content.shipping_policy}</p></article><article><MessageCircle /><h2>Atendimento</h2><p>{settings.editorial_content.support_copy}</p><a className="button button-gold" href={help} target="_blank" rel="noopener noreferrer">Falar no WhatsApp <ArrowUpRight size={15} /></a><a className="about-instagram" href={settings.instagram_url} target="_blank" rel="noopener noreferrer"><Instagram size={16} /> {settings.instagram_handle}</a>{settings.support_email && <a href={"mailto:" + settings.support_email}>{settings.support_email}</a>}</article></div></main>
+}
+
+
+export function ContactPage({ settings }: { settings: StoreSettings }) {
+  const [name, setName] = useState('')
+  const [topic, setTopic] = useState('Dúvidas sobre produtos')
+  const [message, setMessage] = useState('')
+  const [orderCode, setOrderCode] = useState('')
+  const whatsapp = whatsappLink(settings)
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const text = [
+      'Olá! Vim pelo site da ' + settings.store_name + '.',
+      '',
+      'Nome: ' + name.trim(),
+      'Assunto: ' + topic,
+      orderCode.trim() ? 'Pedido: ' + orderCode.trim() : '',
+      'Mensagem: ' + message.trim(),
+    ].filter(Boolean).join('\\n')
+    window.location.href = whatsappLink(settings, text)
+  }
+  return <main className="contact-page section-pad">
+    <div className="contact-intro">
+      <p className="eyebrow dark-eyebrow"><span className="eyebrow-line" /> ATENDIMENTO PERSONALIZADO</p>
+      <h1>Vamos encontrar o que <em>combina com você.</em></h1>
+      <p>{settings.editorial_content.support_copy} Preencha os dados e nossa conversa continuará pelo WhatsApp.</p>
+    </div>
+    <div className="contact-layout">
+      <form className="contact-form" onSubmit={submit}>
+        <div className="contact-form-heading"><span>FALE COM A NOSSA EQUIPE</span><h2>Como podemos ajudar?</h2><p>As informações serão organizadas em uma mensagem para o WhatsApp. Nada é armazenado por este formulário.</p></div>
+        <label>Seu nome<input name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Como podemos chamar você?" required maxLength={80} /></label>
+        <label>Qual é o assunto?<select name="topic" value={topic} onChange={(event) => setTopic(event.target.value)}><option>Dúvidas sobre produtos</option><option>Ajuda para escolher um perfume</option><option>Disponibilidade e encomendas</option><option>Meu pedido</option><option>Entrega e frete</option><option>Trocas e outras solicitações</option><option>Outro assunto</option></select></label>
+        {topic === 'Meu pedido' && <label>Código do pedido (opcional)<input name="orderCode" value={orderCode} onChange={(event) => setOrderCode(event.target.value)} placeholder="Ex.: #1024" maxLength={40} /></label>}
+        <label>Sua mensagem<textarea name="message" value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Conte um pouco sobre o que você precisa..." rows={5} required maxLength={1000} /></label>
+        <button className="button button-gold contact-submit" type="submit">Enviar pelo WhatsApp <Send size={16} /></button>
+        <small className="contact-privacy">Ao continuar, o WhatsApp será aberto com os dados que você informou. Você poderá revisar a mensagem antes de enviar.</small>
+      </form>
+      <aside className="contact-direct">
+        <span className="contact-kicker">PREFERE FALAR DIRETAMENTE?</span><h2>Estamos por aqui.</h2><p>Escolha o canal que for mais conveniente para você.</p>
+        <a className="contact-channel" href={whatsapp} target="_blank" rel="noopener noreferrer"><span className="contact-channel-icon"><Phone /></span><span><small>WHATSAPP</small><strong>{settings.whatsapp_number}</strong><em>Converse com nossa equipe</em></span><ArrowUpRight /></a>
+        <a className="contact-channel" href={settings.instagram_url} target="_blank" rel="noopener noreferrer"><span className="contact-channel-icon"><Instagram /></span><span><small>INSTAGRAM</small><strong>{settings.instagram_handle}</strong><em>Acompanhe novidades e lançamentos</em></span><ArrowUpRight /></a>
+        {settings.support_email && <a className="contact-channel" href={'mailto:' + settings.support_email}><span className="contact-channel-icon"><Mail /></span><span><small>E-MAIL</small><strong>{settings.support_email}</strong><em>Envie sua solicitação por e-mail</em></span><ArrowUpRight /></a>}
+        <div className="contact-note"><Sparkles size={17} /><p>Atendimento próximo para ajudar você a descobrir sua próxima fragrância.</p></div>
+      </aside>
+    </div>
+  </main>
 }
 
 export function NotFoundPage() {

@@ -31,7 +31,8 @@ export type Product = {
 
 export async function loadProducts(includeInactive = false): Promise<Product[]> {
   if (!supabase) return []
-  let request = supabase
+  const client = supabase
+  let request = client
     .from('products')
     .select('*, product_media(*)')
     .order('is_featured', { ascending: false })
@@ -43,7 +44,7 @@ export async function loadProducts(includeInactive = false): Promise<Product[]> 
   return data.map((item) => ({
     ...item,
     product_media: (item.product_media ?? []).map((media: Omit<ProductMedia, 'url'>) => {
-      const { data: publicUrl } = supabase.storage.from(media.storage_bucket).getPublicUrl(media.storage_path)
+      const { data: publicUrl } = client.storage.from(media.storage_bucket).getPublicUrl(media.storage_path)
       return { ...media, url: publicUrl.publicUrl }
     }).sort((a: ProductMedia, b: ProductMedia) => a.position - b.position),
   })) as Product[]

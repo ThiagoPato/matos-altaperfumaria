@@ -68,11 +68,12 @@ export default function AdminPanel() {
   }, [])
   useEffect(() => { if (isAdmin) void refresh() }, [isAdmin, refresh])
   useEffect(() => {
-    if (!isAdmin || !supabase) return
+    const client = supabase
+    if (!isAdmin || !client) return
     const updateRateAndPanel = async () => {
       try {
         const quote = await fetchUsdQuote()
-        const { error } = await supabase.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
+        const { error } = await client.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
         if (error) throw error
         await refresh()
       } catch { /* mantém a última cotação válida */ }
@@ -265,3 +266,4 @@ export default function AdminPanel() {
       {tab === 'media' && <section className="admin-card media-health"><h2>Saúde de mídia</h2><p>Os arquivos são guardados no Supabase Storage; o banco mantém referências e metadados.</p><div><span>Imagem</span><strong>Até {IMAGE_LIMIT / 1024 / 1024} MB · JPG, PNG, WebP</strong><i><b style={{ width: '25%' }} /></i></div><div><span>Vídeo</span><strong>Até {VIDEO_LIMIT / 1024 / 1024} MB · MP4, WebM</strong><i><b style={{ width: '45%' }} /></i></div><small>Confirme os limites e os tipos permitidos nas configurações dos buckets do Supabase Storage.</small></section>}
     </section><div className="toast-stack" aria-live="polite" aria-relevant="additions text"><AnimatePresence initial={false}>{toasts.map((toast) => { const Icon = toast.kind === 'error' ? CircleAlert : toast.kind === 'warning' ? AlertTriangle : toast.kind === 'info' ? Info : Check; return <motion.article key={toast.id} className={"admin-toast-card toast-" + toast.kind} role={toast.kind === 'error' ? 'alert' : 'status'} initial={{ opacity: 0, x: 36, y: 14, scale: 0.97 }} animate={{ opacity: 1, x: 0, y: 0, scale: 1 }} exit={{ opacity: 0, x: 22, y: 8, scale: 0.98 }} transition={{ type: 'spring', stiffness: 430, damping: 34 }} onMouseEnter={() => pauseToast(toast.id)} onMouseLeave={() => resumeToast(toast.id)}><span className="toast-icon"><Icon size={17} /></span><span className="toast-copy">{toast.message}</span><button className="toast-close" onClick={() => dismissToast(toast.id)} aria-label="Fechar notificação"><X size={15} /></button><i className="toast-progress" /></motion.article> })}</AnimatePresence></div></main>
 }
+

@@ -61,6 +61,10 @@ export const defaultSettings: StoreSettings = {
     hero_eyebrow: 'A arte de ser inesquecível',
     bottle_label: "Maison d'essence",
     manifesto_body: 'A fragrância certa não apenas acompanha você. Ela revela algo que sempre esteve aí. Nossa seleção reúne casas extraordinárias e composições feitas para permanecer na memória.',
+    about_story: 'Uma curadoria independente dedicada a fragrâncias que traduzem presença, identidade e memória.',
+    order_policy: 'Após o pedido, nossa equipe confirma disponibilidade, valor do frete e prazo pelo WhatsApp.',
+    shipping_policy: 'Enviamos para todo o Brasil. O frete e o prazo são informados antes da confirmação final.',
+    support_copy: 'Nossa equipe ajuda você a encontrar a fragrância certa e acompanha seu pedido.',
     curator_note: 'O perfume é a forma mais intensa da lembrança.',
     curation_eyebrow: 'Escolhidos com intenção',
     curation_title: 'Um mundo de descobertas.',
@@ -89,3 +93,4 @@ export const defaultSettings: StoreSettings = {
     footer_motto: 'Feito para permanecer na memória',
   },
 }
+

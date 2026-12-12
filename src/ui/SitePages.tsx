@@ -66,7 +66,7 @@ export function ProductPage({ products, settings, onAdd }: { products: Product[]
   const related = products.filter((item) => item.id !== product.id && (item.category === product.category || item.olfactive_families.some((family) => product.olfactive_families.includes(family)))).slice(0, 4)
   const maximum = product.availability === 'ready_to_ship' ? product.stock : 99
   const ask = whatsappLink(settings, "Olá! Tenho uma dúvida sobre " + product.name + ".")
-  function add() { onAdd(product, quantity); navigate('/carrinho') }
+  function add() { if (!product) return; onAdd(product, quantity); navigate('/carrinho') }
   return <main className="product-page section-pad">
     <Link className="back-link" to="/produtos"><ArrowLeft size={15} /> Voltar ao catálogo</Link>
     <div className="product-detail-grid">
@@ -96,3 +96,4 @@ export function AboutPage({ settings }: { settings: StoreSettings }) {
 export function NotFoundPage() {
   return <main className="route-message"><h1>Esta página não foi encontrada</h1><Link className="button button-gold" to="/">Ir para a página inicial</Link></main>
 }
+

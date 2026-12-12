@@ -484,7 +484,7 @@ button{cursor:pointer}
 .contact-page{max-width:1240px;margin:0 auto;padding-top:76px;padding-bottom:100px}
 .contact-intro{max-width:720px;margin:0 auto 54px;text-align:center}
 .contact-intro>.eyebrow{justify-content:center}
-.contact-intro h1{margin:18px 0;font-family:Georgia,serif;font-size:clamp(38px,6vw,66px);font-weight:500;line-height:1.08;letter-spacing:-.045em;color:#211b16}
+.contact-intro h1{margin:18px 0;font-family:Georgia,serif;font-size:clamp(38px,6vw,66px);font-weight:500;line-height:1.08;letter-spacing:-.045em;color:#f2eee6}
 .contact-intro h1 em{color:#987746;font-weight:400}
 .contact-intro>p:last-child{max-width:590px;margin:0 auto;color:#74695c;font-size:16px;line-height:1.8}
 .contact-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:28px;align-items:start}

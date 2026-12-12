@@ -1,8 +1,8 @@
 /* Hero orbital motion + global responsive safeguards */
 .hero{overflow:hidden;isolation:isolate}
-.hero-art{min-width:0;min-height:0;overflow:visible;--orbit-pointer-x:0px;--orbit-pointer-y:0px}
+.hero-art{min-width:0;min-height:0;overflow:visible;isolation:isolate;--orbit-pointer-x:0px;--orbit-pointer-y:0px}
 .hero-orbit-stage{position:absolute;inset:0;display:grid;place-items:center;z-index:-1;pointer-events:none;will-change:transform;transform:translate3d(var(--orbit-pointer-x),var(--orbit-pointer-y),0);transition:transform .55s cubic-bezier(.2,.75,.25,1)}
-.hero-orbit-svg{display:block;width:min(112%,560px);height:auto;overflow:visible}
+.hero-orbit-svg{display:block;width:min(112%,560px);height:auto;overflow:visible}.hero-orbit-foreground{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}.hero-seal,.hero-art-caption{z-index:4}
 .hero-orbit-svg ellipse,.hero-orbit-svg path{vector-effect:non-scaling-stroke}
 .orbit-back,.orbit-mid,.orbit-front{transform-box:fill-box;transform-origin:center}
 .orbit-back{animation:orbit-turn-back 43s linear infinite,orbit-breathe-back 9.5s ease-in-out infinite}

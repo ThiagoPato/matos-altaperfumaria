@@ -1,4 +1,10 @@
 -- Adiciona a cópia editorial configurável ao painel, sem alterar o código da vitrine.
+drop policy if exists "Admins update store settings" on public.store_settings;
+create policy "Admins update store settings"
+on public.store_settings for update to authenticated
+using (public.is_store_admin())
+with check (public.is_store_admin());
+
 alter table public.store_settings
 add column if not exists editorial_content jsonb not null default $content$
 {
@@ -107,3 +113,4 @@ set editorial_content = $content$
 }
 $content$::jsonb
 where editorial_content is null or editorial_content = '{}'::jsonb;
+

@@ -201,3 +201,7 @@ button{cursor:pointer}
 .product-add{margin-top:6px;}
 @media(max-width:720px){.product-info{gap:10px}.product-card-summary{padding-bottom:12px}.product-card-summary .product-price-row{margin-top:12px}.product-add{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){.product-card-clickable{transition:none}}
+
+/* Separação visual entre os filtros de disponibilidade e os cards do catálogo. */
+.catalog-toolbar{margin-bottom:34px;}
+@media(max-width:720px){.catalog-toolbar{margin-bottom:28px}}

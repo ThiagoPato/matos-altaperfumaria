@@ -48,11 +48,10 @@ begin
   -- preço/estoque contra alterações concorrentes durante esta transação.
   perform p.id
   from public.products p
-  join (
-    select (value ->> 'product_id')::uuid as product_id
+  where p.id in (
+    select (value ->> 'product_id')::uuid
     from jsonb_array_elements(p_items) as item(value)
-    group by 1
-  ) requested on requested.product_id = p.id
+  )
   order by p.id
   for update;
 

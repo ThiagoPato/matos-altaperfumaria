@@ -8,7 +8,12 @@ export async function loadStoreSettings(): Promise<StoreSettings> {
   const { data, error } = await supabase.from('store_settings').select('*').limit(1).maybeSingle()
   if (error || !data) return defaultSettings
   const row = data as Partial<StoreSettings>
-  return { ...defaultSettings, ...Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) }
+  const values = Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null))
+  return {
+    ...defaultSettings,
+    ...values,
+    editorial_content: { ...defaultSettings.editorial_content, ...(row.editorial_content || {}) },
+  }
 }
 
 export function whatsappLink(settings: StoreSettings, message = settings.whatsapp_message) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, Check, CircleAlert, LogOut, Package, RefreshCw, Save, Settings, Tag, Truck, X } from 'lucide-react'
-import { defaultSettings, type StoreSettings } from '../data/defaults'
+import { defaultSettings, type EditorialContent, type StoreSettings } from '../data/defaults'
 import { loadProducts, type Product } from '../lib/catalog'
 import { IMAGE_LIMIT, VIDEO_LIMIT, type ValidatedMedia } from '../lib/media'
 import { supabase } from '../lib/supabase'
@@ -28,6 +28,7 @@ export default function AdminPanel() {
   const [authError, setAuthError] = useState('')
   const [tab, setTab] = useState<Tab>('settings')
   const [settings, setSettings] = useState<StoreSettings>(defaultSettings)
+  const [editorialJson, setEditorialJson] = useState(JSON.stringify(defaultSettings.editorial_content, null, 2))
   const [products, setProducts] = useState<Product[]>([])
   const [discounts, setDiscounts] = useState<Discount[]>([])
   const [orders, setOrders] = useState<Order[]>([])
@@ -49,7 +50,11 @@ export default function AdminPanel() {
       supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
       supabase.from('sync_logs').select('*').order('created_at', { ascending: false }).limit(10),
     ])
-    if (settingResult.data) setSettings({ ...defaultSettings, ...settingResult.data })
+    if (settingResult.data) {
+      const merged = { ...defaultSettings, ...settingResult.data, editorial_content: { ...defaultSettings.editorial_content, ...(settingResult.data.editorial_content || {}) } }
+      setSettings(merged)
+      setEditorialJson(JSON.stringify(merged.editorial_content, null, 2))
+    }
     setProducts(loadedProducts)
     if (discountResult.data) setDiscounts(discountResult.data as Discount[])
     if (orderResult.data) setOrders(orderResult.data as Order[])
@@ -90,10 +95,18 @@ export default function AdminPanel() {
 
   async function saveSettings(event: FormEvent) {
     event.preventDefault(); await requireSupabase()
+    let editorial: EditorialContent
+    try {
+      editorial = { ...defaultSettings.editorial_content, ...JSON.parse(editorialJson) } as EditorialContent
+      if (!Array.isArray(editorial.curation_cards) || !Array.isArray(editorial.notes) || !Array.isArray(editorial.trust_items)) throw new Error('Os campos curation_cards, notes e trust_items precisam ser listas JSON.')
+    } catch (error) { showNotice(error instanceof Error ? `Conteúdo editorial: ${error.message}` : 'JSON editorial inválido.', true); return }
     setBusy(true)
-    const { error } = await supabase!.from('store_settings').update(settings).eq('id', true)
+    const updatedSettings = { ...settings, editorial_content: editorial }
+    const { error } = await supabase!.from('store_settings').update(updatedSettings).eq('id', true)
     setBusy(false)
     if (error) { showNotice(`Não foi possível salvar: ${error.message}`, true); return }
+    setSettings(updatedSettings)
+    setEditorialJson(JSON.stringify(editorial, null, 2))
     await afterCatalogChange('Identidade da loja salva. Sincronização GitHub iniciada.')
   }
 
@@ -198,7 +211,7 @@ export default function AdminPanel() {
     <section className="admin-content"><header className="admin-topbar"><div><span className="eyebrow dark-eyebrow">MATOS ALTA PERFUMARIA</span><h1>{nav.find((item) => item.id === tab)?.label}</h1></div><a href="/" className="admin-view-store">Ver vitrine <ArrowLeft size={14} /></a></header>{notice && <div className={`admin-notice ${noticeError ? 'error' : ''}`}><span>{noticeError ? <CircleAlert size={16} /> : <Check size={16} />}{notice}</span><button onClick={() => setNotice('')} aria-label="Fechar aviso"><X size={14} /></button></div>}
       {tab === 'settings' && <form className="admin-card admin-settings" onSubmit={(event) => void saveSettings(event)}><h2>Identidade & contatos</h2><p>Altere a apresentação da loja e os canais de atendimento.</p><div className="admin-form-grid">{([
         ['store_name', 'Nome da loja'], ['tagline', 'Slogan principal'], ['subtitle', 'Subtítulo / posicionamento'], ['editorial_line', 'Frase editorial'], ['cta_text', 'Texto do botão principal'], ['whatsapp_number', 'WhatsApp'], ['instagram_handle', 'Instagram (handle)'], ['instagram_url', 'Link do Instagram'], ['support_email', 'E-mail de atendimento (opcional)'], ['shipping_text', 'Texto de entrega/envio'], ['whatsapp_message', 'Mensagem inicial do WhatsApp'], ['accent_color', 'Cor de destaque (hex)'],
-      ] as Array<[keyof StoreSettings, string]>).map(([key, label]) => <label key={key} className={['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? 'wide' : ''}>{label}{['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? <textarea rows={2} value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} /> : <input value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} type={key === 'support_email' ? 'email' : 'text'} />}</label>)}</div><button className="button button-gold" disabled={busy}><Save size={15} /> Salvar configurações</button></form>}
+      ] as Array<[keyof Omit<StoreSettings, 'editorial_content'>, string]>).map(([key, label]) => <label key={key} className={['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? 'wide' : ''}>{label}{['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? <textarea rows={2} value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} /> : <input value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} type={key === 'support_email' ? 'email' : 'text'} />}</label>)}</div><label className="editorial-json-label">Conteúdo editorial da vitrine (JSON)<textarea className="editorial-json" value={editorialJson} onChange={(event) => setEditorialJson(event.target.value)} spellCheck={false} rows={24} /></label><small className="editorial-json-help">Edite os textos, cartões, notas olfativas, imagens e mensagens de confiança. Preserve o formato JSON.</small><button className="button button-gold" disabled={busy}><Save size={15} /> Salvar configurações</button></form>}
 
       {tab === 'products' && <div className="admin-products-layout"><form className="admin-card admin-editor" onSubmit={(event) => void saveProduct(event)}><h2>{productForm.id ? 'Editar perfume' : 'Novo perfume'}</h2><label>Nome<input required value={productForm.name} onChange={(e) => setProductForm({ ...productForm, name: e.target.value, slug: productForm.id ? productForm.slug : e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') })} /></label><label>Slug<input required value={productForm.slug} onChange={(e) => setProductForm({ ...productForm, slug: e.target.value })} /></label><label>Descrição<textarea rows={3} value={productForm.description} onChange={(e) => setProductForm({ ...productForm, description: e.target.value })} /></label><div className="admin-form-grid two"><label>Categoria<input value={productForm.category} onChange={(e) => setProductForm({ ...productForm, category: e.target.value })} /></label><label>Disponibilidade<select value={productForm.availability} onChange={(e) => setProductForm({ ...productForm, availability: e.target.value as ProductForm['availability'] })}><option value="ready_to_ship">Pronta entrega</option><option value="preorder">Encomenda</option></select></label><label>Preço (R$)<input required type="number" min="0" step="0.01" value={productForm.price} onChange={(e) => setProductForm({ ...productForm, price: e.target.value })} /></label><label>Preço anterior<input type="number" min="0" step="0.01" value={productForm.compare_at_price} onChange={(e) => setProductForm({ ...productForm, compare_at_price: e.target.value })} /></label><label>Estoque<input type="number" min="0" step="1" value={productForm.stock} onChange={(e) => setProductForm({ ...productForm, stock: e.target.value })} /></label></div><label>Famílias olfativas (separe por vírgula)<input value={productForm.olfactive_families} onChange={(e) => setProductForm({ ...productForm, olfactive_families: e.target.value })} /></label><label>Notas de saída<input value={productForm.top_notes} onChange={(e) => setProductForm({ ...productForm, top_notes: e.target.value })} /></label><label>Notas de coração<input value={productForm.heart_notes} onChange={(e) => setProductForm({ ...productForm, heart_notes: e.target.value })} /></label><label>Notas de fundo<input value={productForm.base_notes} onChange={(e) => setProductForm({ ...productForm, base_notes: e.target.value })} /></label><div className="admin-checks"><label><input type="checkbox" checked={productForm.is_active} onChange={(e) => setProductForm({ ...productForm, is_active: e.target.checked })} /> Ativo na vitrine</label><label><input type="checkbox" checked={productForm.is_featured} onChange={(e) => setProductForm({ ...productForm, is_featured: e.target.checked })} /> Destaque</label></div><div className="admin-form-actions"><button className="button button-gold" disabled={busy}><Save size={14} /> {productForm.id ? 'Salvar alterações' : 'Criar perfume'}</button>{productForm.id && <button type="button" className="admin-secondary" onClick={() => setProductForm(emptyProduct)}>Cancelar edição</button>}</div></form>
         <div className="admin-card"><h2>Catálogo <span className="admin-count">{products.length}</span></h2>{products.length === 0 ? <p className="admin-empty">Nenhum perfume cadastrado ainda.</p> : <div className="admin-product-list">{products.map((product) => <article key={product.id}><div className="admin-product-main"><div><span>{product.category} · {product.availability === 'ready_to_ship' ? 'Pronta entrega' : 'Encomenda'}</span><h3>{product.name}</h3><p>{money.format(product.price)} · estoque {product.stock}</p><small>{product.product_media.length} arquivo(s) de mídia</small></div><div><button className="admin-secondary" onClick={() => editProduct(product)}>Editar</button><button className="admin-delete" onClick={() => void deleteProduct(product)}>Excluir</button></div></div><div className="admin-media-row">{product.product_media.map((media) => <div key={media.id} className="admin-media-thumb">{media.media_type === 'image' ? <img src={media.url} alt={media.alt_text || product.name} /> : <video src={media.url} muted /> }<button onClick={() => void removeMedia(product, media)} aria-label="Remover mídia"><X size={12} /></button></div>)}<MediaControls product={product} onUpload={uploadMedia} /></div></article>)}</div>}</div></div>}

@@ -11,16 +11,23 @@ Vitrine responsiva construída com React, TypeScript e Vite. Motion anima a entr
 
 ## Configurar o Supabase
 
-1. No Supabase, abra **SQL Editor → New query** e execute, nesta ordem:
-   - `supabase/schema.sql`
-   - `supabase/part2-cart-coupons.sql`
-   - `supabase/part3-create-order.sql`
+1. No Supabase, abra **SQL Editor → New query** e execute `supabase/schema.sql`.
 2. No **Storage → New bucket**, crie `product-images` como público, com limite de 5 MB e MIME `image/jpeg`, `image/png`, `image/webp`.
 3. Crie `product-videos` como público, com limite de 25 MB e MIME `video/mp4`, `video/webm`.
-4. A segunda migration configura as policies de upload/remoção para contas admin. Não abra upload público anônimo.
-5. Crie a conta do administrador em **Authentication → Users**. O login do painel usa Supabase Auth; a conta precisa ter `app_metadata.role` igual a `admin`, definido pelo painel/servidor confiável. Não use `user_metadata` para conceder permissões.
+4. Execute `supabase/part2-cart-coupons.sql`, `supabase/part3-create-order.sql` e `supabase/part4-editorial-content.sql` no SQL Editor. A migration da Parte 2 configura as policies de upload/remoção para contas admin. Não abra upload público anônimo.
+5. Crie a conta do administrador em **Authentication → Users**. O login do painel usa Supabase Auth; a conta precisa ter `app_metadata.role` igual a `admin`. Não use `user_metadata` para conceder permissões.
 
-O schema permite leitura pública de configurações, produtos ativos, referências de mídia e promoções públicas. Dados pessoais dos pedidos e cupons privados ficam restritos à conta admin. O RPC `create_store_order` valida novamente preços, estoque e desconto no banco antes de gravar um pedido.
+Depois de criar o usuário admin, você pode atribuir a role pelo SQL Editor substituindo o e-mail:
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where email = 'seu-email@exemplo.com';
+```
+
+Saia da sessão e entre novamente depois de alterar a role, para renovar o JWT.
+
+O schema permite leitura pública de configurações, produtos ativos, referências de mídia e promoções públicas. Dados pessoais dos pedidos e cupons privados ficam restritos à conta admin. O RPC `create_store_order` valida novamente preços, estoque e desconto no banco antes de gravar um pedido. A coluna `editorial_content` mantém os textos e imagens editoriais editáveis pelo painel.
 
 ## Configurar sincronização GitHub
 

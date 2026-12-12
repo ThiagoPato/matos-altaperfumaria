@@ -12,6 +12,34 @@ function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; 
   return <motion.div className={className} initial={reduced ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: reduced ? 0 : 0.55, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
 }
 
+
+function OrbitalRings() {
+  const reduced = useReducedMotion()
+  return <motion.div className="hero-orbit-stage" aria-hidden="true">
+    <svg className="hero-orbit-svg" viewBox="0 0 520 520" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <defs>
+        <linearGradient id="orbit-gold" x1="0" y1="0" x2="520" y2="520" gradientUnits="userSpaceOnUse"><stop stopColor="#E5C158" stopOpacity=".12"/><stop offset=".48" stopColor="#F0D99A" stopOpacity=".88"/><stop offset="1" stopColor="#D4AF37" stopOpacity=".16"/></linearGradient>
+        <linearGradient id="orbit-glint" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFF1C6" stopOpacity="0"/><stop offset=".52" stopColor="#F7D987" stopOpacity=".95"/><stop offset="1" stopColor="#D4AF37" stopOpacity="0"/></linearGradient>
+      </defs>
+      <g className="orbit-back orbit-drift-one">
+        <motion.ellipse cx="260" cy="258" rx="220" ry="93" transform="rotate(-27 260 258)" stroke="url(#orbit-gold)" strokeWidth="1.05" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .42 }} transition={{ duration: reduced ? 0 : 1.45, ease: [0.22, 1, 0.36, 1] }}/>
+        <motion.ellipse cx="260" cy="258" rx="238" ry="122" transform="rotate(58 260 258)" stroke="#D4AF37" strokeOpacity=".22" strokeWidth=".9" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .28 }} transition={{ duration: reduced ? 0 : 1.7, delay: .12 }}/>
+      </g>
+      <g className="orbit-mid orbit-drift-two">
+        <motion.ellipse cx="260" cy="258" rx="184" ry="151" transform="rotate(-12 260 258)" stroke="url(#orbit-gold)" strokeWidth=".9" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .34 }} transition={{ duration: reduced ? 0 : 1.55, delay: .2 }}/>
+        <motion.path d="M64 300C112 112 356 57 454 196" stroke="url(#orbit-glint)" strokeWidth="1.1" strokeLinecap="round" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .52 }} transition={{ duration: reduced ? 0 : 1.8, delay: .28 }}/>
+      </g>
+      <g className="orbit-front orbit-drift-three">
+        <motion.ellipse cx="260" cy="258" rx="211" ry="75" transform="rotate(18 260 258)" stroke="#E5C158" strokeOpacity=".26" strokeWidth=".85" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .38 }} transition={{ duration: reduced ? 0 : 1.6, delay: .34 }}/>
+        <motion.path d="M102 355C181 421 351 423 430 318" stroke="url(#orbit-gold)" strokeWidth="1" strokeLinecap="round" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .42 }} transition={{ duration: reduced ? 0 : 1.65, delay: .4 }}/>
+      </g>
+    </svg>
+    <svg className="hero-orbit-foreground" viewBox="0 0 520 520" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <motion.path d="M112 346C166 401 351 424 414 345" stroke="url(#orbit-gold)" strokeWidth="1.05" strokeLinecap="round" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .3 }} transition={{ duration: reduced ? 0 : 1.5, delay: .48 }}/>
+    </svg>
+  </motion.div>
+}
+
 export function HomePage({ settings, products }: { settings: StoreSettings; products: Product[] }) {
   const featured = (products.filter((product) => product.is_featured).length ? products.filter((product) => product.is_featured) : products).slice(0, 3)
   return <main className="home-page">
@@ -21,7 +49,39 @@ export function HomePage({ settings, products }: { settings: StoreSettings; prod
         <Reveal delay={0.08}><h1>{settings.tagline.split(' ').slice(0, 2).join(' ')}<br /><em>{settings.tagline.split(' ').slice(2).join(' ')}</em></h1></Reveal>
         <Reveal delay={0.15}><p className="hero-subtitle">{settings.subtitle}</p><div className="hero-buttons"><Link className="button button-gold" to="/produtos">{settings.cta_text}<ArrowRight size={16} /></Link><Link className="text-link" to="/sobre">Conheça a Matos <ArrowUpRight size={15} /></Link></div></Reveal>
       </div>
-      <div className="hero-art" aria-label="Composição editorial de perfumaria" role="img"><div className="hero-halo" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="bottle"><div className="bottle-cap" /><div className="bottle-neck" /><div className="bottle-body"><span className="bottle-insignia">M</span><span className="bottle-rule" /><span className="bottle-label">{settings.editorial_content.bottle_label}</span></div></div><div className="hero-stem stem-one" /><div className="hero-stem stem-two" /><span className="hero-art-caption">EAU DE PARFUM · 100 ML</span><div className="hero-seal"><Sparkles size={16} /><span>UMA ESCOLHA<br />SÓ SUA</span></div></div>
+      <div
+        className="hero-art"
+        aria-label="Frasco de perfume envolvido por linhas orbitais douradas"
+        role="img"
+        onPointerMove={(event) => {
+          if (event.pointerType !== 'mouse') return
+          const bounds = event.currentTarget.getBoundingClientRect()
+          const x = (event.clientX - bounds.left) / bounds.width - 0.5
+          const y = (event.clientY - bounds.top) / bounds.height - 0.5
+          event.currentTarget.style.setProperty('--orbit-pointer-x', String(x * 10) + 'px')
+          event.currentTarget.style.setProperty('--orbit-pointer-y', String(y * 10) + 'px')
+        }}
+        onPointerLeave={(event) => {
+          event.currentTarget.style.setProperty('--orbit-pointer-x', '0px')
+          event.currentTarget.style.setProperty('--orbit-pointer-y', '0px')
+        }}
+      >
+        <div className="hero-halo" />
+        <OrbitalRings />
+        <div className="bottle">
+          <div className="bottle-cap" />
+          <div className="bottle-neck" />
+          <div className="bottle-body">
+            <span className="bottle-insignia">M</span>
+            <span className="bottle-rule" />
+            <span className="bottle-label">{settings.editorial_content.bottle_label}</span>
+          </div>
+        </div>
+        <div className="hero-stem stem-one" />
+        <div className="hero-stem stem-two" />
+        <span className="hero-art-caption">EAU DE PARFUM · 100 ML</span>
+        <div className="hero-seal"><Sparkles size={16} /><span>UMA ESCOLHA<br />SÓ SUA</span></div>
+      </div>
       <div className="hero-bottom"><span>01 — 03</span><span>DESCUBRA O QUE TE DEFINE</span><Link to="/produtos" aria-label="Ir ao catálogo"><ArrowDownIcon /></Link></div>
     </section>
 

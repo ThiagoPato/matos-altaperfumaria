@@ -10,7 +10,7 @@ import { type ValidatedMedia } from '../lib/media'
 import Catalog, { type CartLine } from './Catalog'
 import CartDrawer from './CartDrawer'
 import AdminPanel from './AdminPanel'
-import { AboutPage, HomePage, NotFoundPage, ProductPage } from './SitePages'
+import { AboutPage, ContactPage, HomePage, NotFoundPage, ProductPage } from './SitePages'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -49,7 +49,7 @@ function StoreLayout({ settings, cartCount, menuOpen, setMenuOpen }: { settings:
         <nav id="main-navigation" className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Navegação principal" aria-hidden={!menuOpen}>
           <Link to="/produtos" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Catálogo</Link>
           <Link to="/sobre" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Sobre</Link>
-          <a href={wa} target="_blank" rel="noopener noreferrer" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Atendimento</a>
+          <Link to="/atendimento" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Atendimento</Link>
         </nav>
       </div>
       <div className="header-actions"><a className="header-cta" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={14} /></a><Link className="cart-trigger" to="/carrinho" aria-label={"Abrir carrinho, " + cartCount + " itens"}><ShoppingBag size={18} /><span>{cartCount}</span></Link></div>
@@ -57,7 +57,7 @@ function StoreLayout({ settings, cartCount, menuOpen, setMenuOpen }: { settings:
     <motion.div key={location.pathname} className="route-transition" initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24 }}>
       <Outlet />
     </motion.div>
-    <footer className="footer"><div className="footer-main"><div className="footer-brand"><Link className="wordmark footer-wordmark" to="/"><span className="wordmark-mark">M</span><span>{settings.store_name}<small>ALTA PERFUMARIA</small></span></Link><p>{settings.tagline}<br />{settings.shipping_text}</p></div><div className="footer-col"><span className="footer-label">EXPLORE</span><Link to="/produtos">Catálogo completo</Link><Link to="/sobre">Nossa essência</Link><Link to="/carrinho">Meu carrinho</Link></div><div className="footer-col"><span className="footer-label">FALE CONOSCO</span><a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={13} /></a><a href={settings.instagram_url} target="_blank" rel="noopener noreferrer"><Instagram size={13} /> {settings.instagram_handle}</a>{settings.support_email && <a href={"mailto:" + settings.support_email}>{settings.support_email}</a>}</div><div className="footer-signoff"><span>{settings.editorial_content.footer_signoff}</span><Link to="/produtos" aria-label="Descobrir perfumes"><ArrowUpRight /></Link></div></div>
+    <footer className="footer"><div className="footer-main"><div className="footer-brand"><Link className="wordmark footer-wordmark" to="/"><span className="wordmark-mark">M</span><span>{settings.store_name}<small>ALTA PERFUMARIA</small></span></Link><p>{settings.tagline}<br />{settings.shipping_text}</p></div><div className="footer-col"><span className="footer-label">EXPLORE</span><Link to="/produtos">Catálogo completo</Link><Link to="/sobre">Nossa essência</Link><Link to="/atendimento">Atendimento</Link><Link to="/carrinho">Meu carrinho</Link></div><div className="footer-col"><span className="footer-label">FALE CONOSCO</span><a href={wa} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={13} /></a><a href={settings.instagram_url} target="_blank" rel="noopener noreferrer"><Instagram size={13} /> {settings.instagram_handle}</a>{settings.support_email && <a href={"mailto:" + settings.support_email}>{settings.support_email}</a>}</div><div className="footer-signoff"><span>{settings.editorial_content.footer_signoff}</span><Link to="/produtos" aria-label="Descobrir perfumes"><ArrowUpRight /></Link></div></div>
       <div className="creator-credit"><span>Desenvolvido por</span><a className="creator-site" href="https://maluzajr.pages.dev" target="_blank" rel="noopener noreferrer">Thiago Jr <ArrowUpRight size={14} /></a><a className="creator-instagram" href="https://instagram.com/thmlz.dev" target="_blank" rel="noopener noreferrer"><Instagram size={15} /> @thmlz.dev</a></div>
       <div className="footer-bottom"><span>© {new Date().getFullYear()} {settings.store_name}. Todos os direitos reservados.</span><span>{settings.editorial_content.footer_motto}</span><Link className="admin-link" to="/admin" aria-label="Acessar Área ADM"><LockKeyhole size={13} /> Área ADM</Link></div>
     </footer>
@@ -142,6 +142,7 @@ export default function App() {
         <Route path="produto/:slug" element={<ProductPage products={products} settings={settings} onAdd={addProduct} />} />
         <Route path="carrinho" element={<CartDrawer mode="page" open onClose={() => navigate('/produtos')} lines={cartLines} onQuantity={changeQuantity} onRemove={(id) => setCartLines((current) => current.filter((line) => line.product.id !== id))} onClear={() => setCartLines([])} settings={settings} />} />
         <Route path="sobre" element={<AboutPage settings={settings} />} />
+        <Route path="atendimento" element={<ContactPage settings={settings} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

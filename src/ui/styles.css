@@ -178,3 +178,6 @@ button{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.skeleton-media,.skeleton-line,.skeleton-button{animation:none}}
 
 .spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+.product-card-summary{padding:0 0 10px;border-bottom:1px solid #d9d0c1}.product-card-summary .product-price-row{margin-bottom:0}.product-stock-tag{display:inline-flex;align-items:center;min-height:28px;padding:4px 9px;margin:5px 0;background:#e7e0d4;color:#665032;border-radius:2px;font-size:11px;font-weight:700}.product-purchase-summary{padding:20px;border:1px solid #d8cbb7;background:#f8f5ee}.product-purchase-summary h1{margin:9px 0 3px!important}.product-purchase-summary .price-base{margin-top:9px}.product-purchase-summary .product-detail-price{margin:5px 0}.product-detail-description{margin:18px 0;color:#665c50}
+@media(max-width:720px){.product-purchase-summary{padding:16px}.product-card-summary{padding-bottom:8px}}

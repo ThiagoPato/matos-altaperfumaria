@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Camera, Check, Eye, ImagePlus, ShoppingBag, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Product, ProductMedia } from '../lib/catalog'
 import { validateAndPrepareMedia, type ValidatedMedia } from '../lib/media'
+import { fetchUsdQuote, type UsdRateQuote } from '../lib/usdRate'
 import MediaCapture from './MediaCapture'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -12,7 +13,7 @@ const availabilityFilters = ['Todos', 'Pronta entrega', 'Encomenda']
 
 export type CartLine = { product: Product; quantity: number }
 
-export default function Catalog({ products, loading, onAdd, canManageMedia, onMediaUpload }: { products: Product[]; loading: boolean; onAdd: (product: Product) => void; canManageMedia: boolean; onMediaUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
+export default function Catalog({ products, loading, onAdd, canManageMedia, onMediaUpload, storedUsdRate, storedUsdSync }: { products: Product[]; loading: boolean; onAdd: (product: Product) => void; canManageMedia: boolean; onMediaUpload: (product: Product, media: ValidatedMedia) => Promise<void>; storedUsdRate: number; storedUsdSync: string | null }) {
   const [selectedCategory, setSelectedCategory] = useState('Todos')
   const [selectedAvailability, setSelectedAvailability] = useState('Todos')
   const [selectedFamily, setSelectedFamily] = useState('Todos')
@@ -21,6 +22,19 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('featured')
   const [preview, setPreview] = useState<{ product: Product; media: ProductMedia[]; index: number } | null>(null)
+  const [liveUsdQuote, setLiveUsdQuote] = useState<UsdRateQuote | null>(null)
+  useEffect(() => {
+    let active = true
+    const refreshQuote = async () => {
+      try {
+        const quote = await fetchUsdQuote()
+        if (active) setLiveUsdQuote(quote)
+      } catch { /* mantém a cotação salva no banco como contingência visual */ }
+    }
+    void refreshQuote()
+    const timer = window.setInterval(() => { void refreshQuote() }, 5 * 60 * 1000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [])
   const reduced = useReducedMotion()
   const families = [...new Set(products.flatMap((product) => product.olfactive_families))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const shownFamilies = showAllFamilies ? families : families.slice(0, 6)
@@ -35,7 +49,7 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
     return matching.sort((a, b) => sort === 'price-asc' ? a.price - b.price : sort === 'price-desc' ? b.price - a.price : sort === 'name' ? a.name.localeCompare(b.name, 'pt-BR') : Number(b.is_featured) - Number(a.is_featured))
   }, [products, selectedCategory, selectedAvailability, selectedFamily, search, sort])
 
-  return <section className="catalog-section section-pad" id="catalogo"><div className="section-heading catalog-heading"><div><p className="eyebrow"><span className="eyebrow-line" /> A SELEÇÃO MATOS</p><h2>Fragrâncias para<br /><em>ficar na memória.</em></h2></div><label className="catalog-search"><span>BUSCAR NA CURADORIA</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, nota ou família" /></label></div>
+  return <section className="catalog-section section-pad" id="catalogo"><div className="section-heading catalog-heading"><div><p className="eyebrow"><span className="eyebrow-line" /> A SELEÇÃO MATOS</p><h2>Fragrâncias para<br /><em>ficar na memória.</em></h2></div><label className="catalog-search"><span>BUSCAR NA CURADORIA</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, nota ou família" /></label><aside className="catalog-exchange-rate" aria-label="Cotação atual do dólar"><span className="catalog-exchange-label">COTAÇÃO DO DÓLAR</span><strong>{(liveUsdQuote?.rate ?? storedUsdRate) > 0 ? currency.format(liveUsdQuote?.rate ?? storedUsdRate) : 'Indisponível'}</strong><small>{liveUsdQuote ? 'Atualizada ' + new Date(liveUsdQuote.observed_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + liveUsdQuote.source : storedUsdSync ? 'Última salva: ' + new Date(storedUsdSync).toLocaleString('pt-BR') : 'Consultando cotação…'}</small></aside></div>
     <div className="catalog-toolbar"><div className="catalog-filter-groups">
       <div className="filter-group" role="group" aria-label="Filtrar por categoria"><span>Categoria</span><div>{categoryFilters.map((item) => <button key={item} className={selectedCategory === item ? 'selected' : ''} onClick={() => setSelectedCategory(item)}>{item}</button>)}</div></div>
       <div className="filter-group" role="group" aria-label="Filtrar por disponibilidade"><span>Disponibilidade</span><div>{availabilityFilters.map((item) => <button key={item} className={selectedAvailability === item ? 'selected' : ''} onClick={() => setSelectedAvailability(item)}>{item}</button>)}</div></div>

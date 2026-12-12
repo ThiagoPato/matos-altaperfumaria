@@ -89,15 +89,18 @@ export default function AdminPanel() {
         const priceUpdates = await Promise.all((productsResult.data || []).map((product) => client.from('products').update({
           price: Number((Number(product.base_price) * quote.rate).toFixed(2)),
           compare_at_price: product.base_compare_at_price == null ? null : Number((Number(product.base_compare_at_price) * quote.rate).toFixed(2)),
-        }).eq('id', product.id)))
+        }).eq('id', product.id).select('id').maybeSingle()))
         const failedPriceUpdate = priceUpdates.find((result) => result.error)
         if (failedPriceUpdate?.error) throw failedPriceUpdate.error
-        const settingsResult = await client.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true)
+        if (priceUpdates.some((result) => !result.data)) throw new Error('O Supabase não confirmou a atualização de um ou mais produtos. Confira a permissão de administrador.')
+        const settingsResult = await client.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true).select('id').maybeSingle()
         if (settingsResult.error) throw settingsResult.error
+        if (!settingsResult.data) throw new Error('O Supabase não confirmou a gravação da cotação em store_settings. Confira a permissão de administrador e se a linha de configurações existe.')
         setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: quote.observed_at }))
         await refresh()
       } catch (error) {
         console.error('Falha na atualização automática da cotação:', error)
+        showNotice('A atualização automática da cotação falhou: ' + describeExchangeRateError(error), true)
       }
     }
     void updateRateAndPanel()
@@ -140,11 +143,13 @@ export default function AdminPanel() {
       const priceUpdates = await Promise.all((productsResult.data || []).map((product) => supabase!.from('products').update({
         price: Number((Number(product.base_price) * quote.rate).toFixed(2)),
         compare_at_price: product.base_compare_at_price == null ? null : Number((Number(product.base_compare_at_price) * quote.rate).toFixed(2)),
-      }).eq('id', product.id)))
+      }).eq('id', product.id).select('id').maybeSingle()))
       const failedPriceUpdate = priceUpdates.find((result) => result.error)
       if (failedPriceUpdate?.error) throw failedPriceUpdate.error
-      const settingsResult = await supabase.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true)
+      if (priceUpdates.some((result) => !result.data)) throw new Error('O Supabase não confirmou a atualização de um ou mais produtos. Confira a permissão de administrador.')
+      const settingsResult = await supabase.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true).select('id').maybeSingle()
       if (settingsResult.error) throw settingsResult.error
+      if (!settingsResult.data) throw new Error('O Supabase não confirmou a gravação da cotação em store_settings. Confira a permissão de administrador e se a linha de configurações existe.')
       setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: quote.observed_at }))
       await refresh()
       showNotice('Cotação atualizada: ' + money.format(quote.rate) + ' por USD · ' + quote.source + ' · ' + (productsResult.data?.length || 0) + ' produto(s) recalculado(s).', false, 'info')

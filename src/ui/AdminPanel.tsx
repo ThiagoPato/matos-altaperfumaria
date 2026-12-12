@@ -67,6 +67,15 @@ export default function AdminPanel() {
     return () => data.subscription.unsubscribe()
   }, [])
   useEffect(() => { if (isAdmin) void refresh() }, [isAdmin, refresh])
+  useEffect(() => {
+    if (!isAdmin) return
+    const updateRateAndPanel = async () => {
+      try { await refreshUsdRate(); await refresh() } catch { /* mantém a última cotação válida */ }
+    }
+    void updateRateAndPanel()
+    const timer = window.setInterval(() => { void updateRateAndPanel() }, 5 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [isAdmin, refresh])
   useEffect(() => () => { toastTimers.current.forEach((timer) => window.clearTimeout(timer)); toastTimers.current.clear() }, [])
 
   function dismissToast(id: string) {

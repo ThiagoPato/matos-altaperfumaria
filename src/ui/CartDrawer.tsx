@@ -76,7 +76,12 @@ export default function CartDrawer({ open, onClose, lines, onQuantity, onRemove,
     })
     setOrderBusy(false)
     const result = data as (OrderResultData & { success?: boolean; message?: string }) | null
-    if (error) { setOrderError('Não foi possível registrar o pedido. Confira se executou o SQL da Parte 3 no Supabase.'); return }
+    if (error) {
+      const errorCode = error.code ? ` (${error.code})` : ''
+      console.error('create_store_order failed', { code: error.code, message: error.message, details: error.details, hint: error.hint })
+      setOrderError(`O Supabase recusou o pedido${errorCode}: ${error.message}`)
+      return
+    }
     if (!result?.success) { setOrderError(result?.message || 'Não foi possível registrar o pedido.'); return }
     setOrderResult(result)
     onClear()

@@ -9,7 +9,6 @@ import { type ValidatedMedia } from '../lib/media'
 import Catalog, { type CartLine } from './Catalog'
 import CartDrawer from './CartDrawer'
 import AdminPanel from './AdminPanel'
-import { syncStoreToGitHub } from '../lib/githubSync'
 
 const categories = ['Nicho', 'Importados', 'Árabes', 'Pronta entrega', 'Encomendas']
 
@@ -81,7 +80,6 @@ export default function App() {
       throw new Error(`Arquivo enviado, mas não foi possível salvar sua referência: ${inserted.error.message}`)
     }
     await refreshProducts()
-    void syncStoreToGitHub()
   }
   const filtered = categories.filter((item) => item.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')))
   const wa = whatsappLink(settings)

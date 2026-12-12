@@ -4,13 +4,11 @@ import { defaultSettings, type EditorialContent, type StoreSettings } from '../d
 import { loadProducts, type Product } from '../lib/catalog'
 import { IMAGE_LIMIT, VIDEO_LIMIT, type ValidatedMedia } from '../lib/media'
 import { supabase } from '../lib/supabase'
-import { syncStoreToGitHub, type GithubSyncState } from '../lib/githubSync'
 import { MediaControls } from './Catalog'
 
-type Tab = 'settings' | 'products' | 'discounts' | 'orders' | 'sync'
+type Tab = 'settings' | 'products' | 'discounts' | 'orders' | 'media'
 type Discount = { id: string; name: string; code: string | null; discount_type: 'percent' | 'fixed'; value: number; applies_to: 'cart' | 'product' | 'category'; product_id: string | null; category: string | null; minimum_purchase: number; starts_at: string | null; ends_at: string | null; is_active: boolean; redemption_count: number }
 type Order = { id: string; order_number: string; customer_name: string; customer_phone: string; customer_email: string | null; customer_notes: string; items: Array<{ name: string; quantity: number; unit_price: number; line_total: number }>; coupon_code: string | null; subtotal: number; discount_amount: number; total: number; status: 'new' | 'preparing' | 'shipped' | 'completed' | 'cancelled'; created_at: string }
-type SyncLog = { id: string; status: GithubSyncState; message: string; commit_sha: string | null; created_at: string }
 type ProductForm = { id?: string; name: string; slug: string; description: string; category: string; price: string; compare_at_price: string; availability: 'ready_to_ship' | 'preorder'; olfactive_families: string; top_notes: string; heart_notes: string; base_notes: string; stock: string; is_active: boolean; is_featured: boolean }
 type DiscountForm = { id?: string; name: string; code: string; discount_type: 'percent' | 'fixed'; value: string; applies_to: 'cart' | 'product' | 'category'; product_id: string; category: string; minimum_purchase: string; is_active: boolean }
 
@@ -18,7 +16,6 @@ const emptyProduct: ProductForm = { name: '', slug: '', description: '', categor
 const emptyDiscount: DiscountForm = { name: '', code: '', discount_type: 'percent', value: '', applies_to: 'cart', product_id: '', category: '', minimum_purchase: '0', is_active: true }
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const splitCsv = (value: string) => value.split(',').map((part) => part.trim()).filter(Boolean)
-const syncText: Record<GithubSyncState, string> = { synced: 'Sincronizado com GitHub', pending: 'Pendente', error: 'Erro na sincronização' }
 
 export default function AdminPanel() {
   const [sessionReady, setSessionReady] = useState(false)
@@ -32,23 +29,19 @@ export default function AdminPanel() {
   const [products, setProducts] = useState<Product[]>([])
   const [discounts, setDiscounts] = useState<Discount[]>([])
   const [orders, setOrders] = useState<Order[]>([])
-  const [syncLogs, setSyncLogs] = useState<SyncLog[]>([])
   const [productForm, setProductForm] = useState<ProductForm>(emptyProduct)
   const [discountForm, setDiscountForm] = useState<DiscountForm>(emptyDiscount)
   const [busy, setBusy] = useState(false)
-  const [syncBusy, setSyncBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [noticeError, setNoticeError] = useState(false)
-  const [syncState, setSyncState] = useState<GithubSyncState>('pending')
 
   const refresh = useCallback(async () => {
     if (!supabase) return
-    const [settingResult, loadedProducts, discountResult, orderResult, logsResult] = await Promise.all([
+    const [settingResult, loadedProducts, discountResult, orderResult] = await Promise.all([
       supabase.from('store_settings').select('*').limit(1).maybeSingle(),
       loadProducts(true),
       supabase.from('discounts').select('*').order('created_at', { ascending: false }),
       supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
-      supabase.from('sync_logs').select('*').order('created_at', { ascending: false }).limit(10),
     ])
     if (settingResult.data) {
       const merged = { ...defaultSettings, ...settingResult.data, editorial_content: { ...defaultSettings.editorial_content, ...(settingResult.data.editorial_content || {}) } }
@@ -58,7 +51,6 @@ export default function AdminPanel() {
     setProducts(loadedProducts)
     if (discountResult.data) setDiscounts(discountResult.data as Discount[])
     if (orderResult.data) setOrders(orderResult.data as Order[])
-    if (logsResult.data) { setSyncLogs(logsResult.data as SyncLog[]); setSyncState((logsResult.data[0]?.status as GithubSyncState) || 'pending') }
   }, [])
 
   useEffect(() => {
@@ -88,8 +80,6 @@ export default function AdminPanel() {
 
   async function afterCatalogChange(message: string) {
     showNotice(message)
-    setSyncState('pending')
-    void syncStoreToGitHub().then(async (result) => { setSyncState(result.status); await refresh() })
     await refresh()
   }
 
@@ -107,7 +97,7 @@ export default function AdminPanel() {
     if (error) { showNotice(`Não foi possível salvar: ${error.message}`, true); return }
     setSettings(updatedSettings)
     setEditorialJson(JSON.stringify(editorial, null, 2))
-    await afterCatalogChange('Identidade da loja salva. Sincronização GitHub iniciada.')
+    await afterCatalogChange('Identidade da loja salva. As alterações já aparecem na vitrine.')
   }
 
   function editProduct(product: Product) {
@@ -122,7 +112,7 @@ export default function AdminPanel() {
     const result = productForm.id ? await supabase!.from('products').update(record).eq('id', productForm.id) : await supabase!.from('products').insert(record)
     setBusy(false)
     if (result.error) { showNotice(`Não foi possível salvar o perfume: ${result.error.message}`, true); return }
-    setProductForm(emptyProduct); await afterCatalogChange('Perfume salvo. Sincronização GitHub iniciada.')
+    setProductForm(emptyProduct); await afterCatalogChange('Perfume salvo. As alterações já aparecem na vitrine.')
   }
 
   async function deleteProduct(product: Product) {
@@ -136,7 +126,7 @@ export default function AdminPanel() {
     setBusy(false)
     if (error) { showNotice(`Não foi possível excluir: ${error.message}`, true); return }
     if (productForm.id === product.id) setProductForm(emptyProduct)
-    await afterCatalogChange('Perfume excluído. Sincronização GitHub iniciada.')
+    await afterCatalogChange('Perfume excluído. As alterações já aparecem na vitrine.')
   }
 
   async function uploadMedia(product: Product, media: ValidatedMedia) {
@@ -147,7 +137,7 @@ export default function AdminPanel() {
     if (upload.error) throw new Error(upload.error.message)
     const result = await supabase.from('product_media').insert({ product_id: product.id, media_type: media.kind, storage_bucket: bucket, storage_path: path, alt_text: product.name, position: product.product_media.length })
     if (result.error) { await supabase.storage.from(bucket).remove([path]); throw new Error(result.error.message) }
-    await afterCatalogChange('Mídia enviada. Sincronização GitHub iniciada.')
+    await afterCatalogChange('Mídia enviada. As alterações já aparecem na vitrine.')
   }
 
   async function removeMedia(product: Product, media: Product['product_media'][number]) {
@@ -170,7 +160,7 @@ export default function AdminPanel() {
     const result = discountForm.id ? await supabase!.from('discounts').update(record).eq('id', discountForm.id) : await supabase!.from('discounts').insert(record)
     setBusy(false)
     if (result.error) { showNotice(`Não foi possível salvar o desconto: ${result.error.message}`, true); return }
-    setDiscountForm(emptyDiscount); await afterCatalogChange('Desconto salvo. Sincronização GitHub iniciada.')
+    setDiscountForm(emptyDiscount); await afterCatalogChange('Desconto salvo. As alterações já aparecem na vitrine.')
   }
 
   async function toggleDiscount(discount: Discount) {
@@ -193,20 +183,10 @@ export default function AdminPanel() {
     else { showNotice(`${order.order_number} atualizado.`); await refresh() }
   }
 
-  async function syncNow() {
-    setSyncBusy(true)
-    setSyncState('pending'); showNotice('Sincronização GitHub em andamento.')
-    const result = await syncStoreToGitHub()
-    setSyncState(result.status)
-    showNotice(result.message, result.status === 'error')
-    await refresh()
-    setSyncBusy(false)
-  }
-
   if (!sessionReady) return <main className="admin-screen"><p>Carregando área administrativa…</p></main>
   if (!isAdmin) return <main className="admin-login-page"><a className="admin-back" href="/"><ArrowLeft size={15} /> Voltar à loja</a><form className="admin-login-card" onSubmit={(event) => void signIn(event)}><span className="admin-monogram">M</span><p className="eyebrow dark-eyebrow">ACESSO RESTRITO</p><h1>Área administrativa</h1><p>Entre com a conta autorizada para gerenciar a loja.</p><label>E-mail<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label><label>Senha<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>{authError && <p className="admin-error" role="alert">{authError}</p>}<button className="button button-gold" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'} <ArrowLeft className="login-arrow" size={15} /></button><small>Acesso concedido somente a usuários marcados como admin no Supabase.</small></form></main>
 
-  const nav: Array<{ id: Tab; label: string; icon: typeof Settings }> = [{ id: 'settings', label: 'Identidade da loja', icon: Settings }, { id: 'products', label: 'Produtos', icon: Package }, { id: 'discounts', label: 'Descontos', icon: Tag }, { id: 'orders', label: 'Pedidos', icon: Truck }, { id: 'sync', label: 'GitHub & mídia', icon: RefreshCw }]
+  const nav: Array<{ id: Tab; label: string; icon: typeof Settings }> = [{ id: 'settings', label: 'Identidade da loja', icon: Settings }, { id: 'products', label: 'Produtos', icon: Package }, { id: 'discounts', label: 'Descontos', icon: Tag }, { id: 'orders', label: 'Pedidos', icon: Truck }, { id: 'media', label: 'Saúde de mídia', icon: RefreshCw }]
   return <main className="admin-shell"><aside className="admin-sidebar"><a className="wordmark" href="/"><span className="wordmark-mark">M</span><span>{settings.store_name}<small>ADMINISTRAÇÃO</small></span></a><nav>{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon size={16} />{label}</button>)}</nav><button className="admin-signout" onClick={() => { void supabase?.auth.signOut().then(() => { setIsAdmin(false); window.location.assign('/admin') }) }}><LogOut size={15} /> Sair</button></aside>
     <section className="admin-content"><header className="admin-topbar"><div><span className="eyebrow dark-eyebrow">MATOS ALTA PERFUMARIA</span><h1>{nav.find((item) => item.id === tab)?.label}</h1></div><a href="/" className="admin-view-store">Ver vitrine <ArrowLeft size={14} /></a></header>{notice && <div className={`admin-notice ${noticeError ? 'error' : ''}`}><span>{noticeError ? <CircleAlert size={16} /> : <Check size={16} />}{notice}</span><button onClick={() => setNotice('')} aria-label="Fechar aviso"><X size={14} /></button></div>}
       {tab === 'settings' && <form className="admin-card admin-settings" onSubmit={(event) => void saveSettings(event)}><h2>Identidade & contatos</h2><p>Altere a apresentação da loja e os canais de atendimento.</p><div className="admin-form-grid">{([
@@ -220,6 +200,6 @@ export default function AdminPanel() {
 
       {tab === 'orders' && <section className="admin-card"><div className="admin-card-heading"><div><h2>Pedidos recebidos</h2><p>Os dados pessoais dos clientes só aparecem nesta área autenticada.</p></div><button className="admin-secondary" onClick={() => void refresh()}><RefreshCw size={13} /> Atualizar</button></div>{orders.length === 0 ? <p className="admin-empty">Nenhum pedido registrado.</p> : <div className="admin-order-list">{orders.map((order) => <article key={order.id}><header><div><span className="order-number">{order.order_number}</span><h3>{order.customer_name}</h3><small>{new Date(order.created_at).toLocaleString('pt-BR')}</small></div><div><strong>{money.format(Number(order.total))}</strong><select value={order.status} onChange={(event) => void updateOrder(order, event.target.value as Order['status'])}><option value="new">Novo</option><option value="preparing">Em separação</option><option value="shipped">Enviado</option><option value="completed">Concluído</option><option value="cancelled">Cancelado</option></select></div></header><p className="order-contact">{order.customer_phone}{order.customer_email && ` · ${order.customer_email}`}</p><ul>{order.items.map((item, index) => <li key={`${item.name}-${index}`}>{item.quantity} × {item.name} — {money.format(Number(item.line_total))}</li>)}</ul>{order.discount_amount > 0 && <small className="order-discount">Cupom {order.coupon_code || 'promoção'}: −{money.format(Number(order.discount_amount))}</small>}{order.customer_notes && <p className="order-notes">Observação: {order.customer_notes}</p>}</article>)}</div>}</section>}
 
-      {tab === 'sync' && <div className="admin-sync-grid"><section className="admin-card sync-card"><span className={`sync-dot sync-${syncState}`} /><h2>{syncText[syncState]}</h2><p>Uma cópia JSON das configurações, produtos ativos e promoções públicas é atualizada no repositório. Cupons privados e dados de pedidos não são enviados.</p><button className="button button-gold" onClick={() => void syncNow()} disabled={syncBusy}><RefreshCw size={15} /> {syncBusy ? 'Sincronizando…' : 'Sincronizar agora'}</button><div className="sync-log-list"><h3>Últimas sincronizações</h3>{syncLogs.length === 0 ? <small>Nenhuma sincronização registrada.</small> : syncLogs.map((log) => <article key={log.id}><span className={`status-pill ${log.status === 'synced' ? 'status-active' : log.status === 'error' ? 'status-error' : ''}`}>{syncText[log.status]}</span><small>{new Date(log.created_at).toLocaleString('pt-BR')}</small><p>{log.message}</p>{log.commit_sha && <a href={`https://github.com/${import.meta.env.VITE_GITHUB_REPOSITORY || 'ThiagoPato/matos-altaperfumaria'}/commit/${log.commit_sha}`} target="_blank" rel="noreferrer">Ver commit {log.commit_sha.slice(0, 7)}</a>}</article>)}</div></section><section className="admin-card media-health"><h2>Saúde de mídia</h2><p>Os arquivos são guardados no Supabase Storage; o banco mantém referências e metadados.</p><div><span>Imagem</span><strong>Até {IMAGE_LIMIT / 1024 / 1024} MB · JPG, PNG, WebP</strong><i><b style={{ width: '25%' }} /></i></div><div><span>Vídeo</span><strong>Até {VIDEO_LIMIT / 1024 / 1024} MB · MP4, WebM</strong><i><b style={{ width: '45%' }} /></i></div><small>Confirme os limites e os tipos permitidos nas configurações dos buckets do Supabase Storage.</small></section></div>}
+      {tab === 'media' && <section className="admin-card media-health"><h2>Saúde de mídia</h2><p>Os arquivos são guardados no Supabase Storage; o banco mantém referências e metadados.</p><div><span>Imagem</span><strong>Até {IMAGE_LIMIT / 1024 / 1024} MB · JPG, PNG, WebP</strong><i><b style={{ width: '25%' }} /></i></div><div><span>Vídeo</span><strong>Até {VIDEO_LIMIT / 1024 / 1024} MB · MP4, WebM</strong><i><b style={{ width: '45%' }} /></i></div><small>Confirme os limites e os tipos permitidos nas configurações dos buckets do Supabase Storage.</small></section>}
     </section>{notice && <div className="admin-toast" role="status">{notice}</div>}</main>
 }

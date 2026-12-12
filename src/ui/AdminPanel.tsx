@@ -83,7 +83,14 @@ export default function AdminPanel() {
     if (!isAdmin || !client) return
     const updateRateAndPanel = async () => {
       try {
+        const currentSettings = await client.from('store_settings').select('last_usd_sync').eq('id', true).maybeSingle()
+        if (currentSettings.error) throw currentSettings.error
+        const lastSync = currentSettings.data?.last_usd_sync ? new Date(currentSettings.data.last_usd_sync).getTime() : 0
+        const oneDay = 24 * 60 * 60 * 1000
+        if (Number.isFinite(lastSync) && Date.now() - lastSync < oneDay) return
+
         const quote = await fetchUsdQuote()
+        const syncedAt = new Date().toISOString()
         const productsResult = await client.from('products').select('id,base_price,base_compare_at_price').eq('base_currency', 'USD')
         if (productsResult.error) throw productsResult.error
         const priceUpdates = await Promise.all((productsResult.data || []).map((product) => client.from('products').update({
@@ -93,10 +100,10 @@ export default function AdminPanel() {
         const failedPriceUpdate = priceUpdates.find((result) => result.error)
         if (failedPriceUpdate?.error) throw failedPriceUpdate.error
         if (priceUpdates.some((result) => !result.data)) throw new Error('O Supabase não confirmou a atualização de um ou mais produtos. Confira a permissão de administrador.')
-        const settingsResult = await client.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true).select('id').maybeSingle()
+        const settingsResult = await client.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: syncedAt }).eq('id', true).select('id').maybeSingle()
         if (settingsResult.error) throw settingsResult.error
         if (!settingsResult.data) throw new Error('O Supabase não confirmou a gravação da cotação em store_settings. Confira a permissão de administrador e se a linha de configurações existe.')
-        setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: quote.observed_at }))
+        setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: syncedAt }))
         await refresh()
       } catch (error) {
         console.error('Falha na atualização automática da cotação:', error)
@@ -104,7 +111,7 @@ export default function AdminPanel() {
       }
     }
     void updateRateAndPanel()
-    const timer = window.setInterval(() => { void updateRateAndPanel() }, 30 * 60 * 1000)
+    const timer = window.setInterval(() => { void updateRateAndPanel() }, 24 * 60 * 60 * 1000)
     return () => window.clearInterval(timer)
   }, [isAdmin, refresh])
   useEffect(() => () => { toastTimers.current.forEach((timer) => window.clearTimeout(timer)); toastTimers.current.clear() }, [])

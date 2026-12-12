@@ -1,5 +1,5 @@
 -- Parte 5: preços em moeda base, cotação USD/BRL e snapshot histórico dos pedidos.
--- Execute depois de schema.sql, Partes 2, 3 e 4.
+-- Execute depois de schema.sql, Partes 2 e 4; em seguida execute a Parte 3 atualizada.
 
 alter table public.products
   add column if not exists slug text,

@@ -8,7 +8,7 @@ Vitrine multipágina responsiva com React, TypeScript, Vite e React Router. A lo
 2. Crie os buckets públicos `product-images` (5 MB, JPG/PNG/WebP) e `product-videos` (25 MB, MP4/WebM).
 3. Execute `supabase/part2-cart-coupons.sql` e `supabase/part4-editorial-content.sql`.
 4. Execute `supabase/part5-multipage-currency.sql` para adicionar moeda base, cotação e snapshots.
-5. Execute novamente o arquivo atualizado `supabase/part3-create-order.sql`. Essa função registra os valores em BRL e, para produtos em USD, a moeda e o valor originais usados no pedido.
+5. Execute o arquivo atualizado `supabase/part3-create-order.sql`. Se a função já existia, execute-o novamente para atualizar o registro histórico dos valores de origem.
 6. Crie usuários administradores e atribua `app_metadata.role = admin` pelo procedimento já documentado no Supabase.
 
 ## Cotação USD/BRL

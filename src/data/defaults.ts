@@ -21,6 +21,10 @@ export type EditorialContent = {
   hero_eyebrow: string
   bottle_label: string
   manifesto_body: string
+  about_story: string
+  order_policy: string
+  shipping_policy: string
+  support_copy: string
   curator_note: string
   curation_eyebrow: string
   curation_title: string

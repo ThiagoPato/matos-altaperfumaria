@@ -129,7 +129,9 @@ export default function AdminPanel() {
     } catch (error) { showNotice(error instanceof Error ? `Conteúdo editorial: ${error.message}` : 'JSON editorial inválido.', true); return }
     setBusy(true)
     const updatedSettings = { ...settings, editorial_content: editorial }
-    const { error } = await supabase!.from('store_settings').update(updatedSettings).eq('id', true)
+    const { usd_rate: currentRate, last_usd_sync: lastRateSync, ...settingsToSave } = updatedSettings
+    void currentRate; void lastRateSync
+    const { error } = await supabase!.from('store_settings').update(settingsToSave).eq('id', true)
     setBusy(false)
     if (error) { showNotice(`Não foi possível salvar: ${error.message}`, true); return }
     setSettings(updatedSettings)

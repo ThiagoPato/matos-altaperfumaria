@@ -183,3 +183,7 @@ button{cursor:pointer}
 @media(max-width:720px){.product-purchase-summary{padding:16px}.product-card-summary{padding-bottom:8px}}
 
 .coupon-form input,.coupon-form>div button,.order-form input{min-height:44px}.order-form textarea{min-height:72px}
+
+
+/* Paleta da loja — regra 60/30/10: 60% base escura, 30% superfícies claras, 10% impacto dourado. */
+:root{--palette-primary:#191512;--palette-secondary:#f2eee6;--palette-impact:#c8a66a;--ink:var(--palette-primary);--cream:var(--palette-secondary);--gold:var(--palette-impact)}

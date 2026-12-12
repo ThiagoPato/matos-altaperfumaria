@@ -22,7 +22,7 @@ function StoreLayout({ settings, cartCount, menuOpen, setMenuOpen }: { settings:
   const wa = whatsappLink(settings)
   const reduced = useReducedMotion()
   const location = useLocation()
-  const menuRoot = useRef<HTMLElement>(null)
+  const menuRoot = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!menuOpen) return
     const onPointerDown = (event: PointerEvent) => {

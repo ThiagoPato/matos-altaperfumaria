@@ -1,0 +1,54 @@
+import { useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Camera, Eye, ImagePlus, ShoppingBag, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import type { Product, ProductMedia } from '../lib/catalog'
+import { validateAndPrepareMedia, type ValidatedMedia } from '../lib/media'
+import MediaCapture from './MediaCapture'
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const filters = ['Todos', 'Nicho', 'Importados', 'Árabes', 'Pronta entrega', 'Encomenda']
+
+export type CartLine = { product: Product; quantity: number }
+
+export default function Catalog({ products, loading, onAdd, canManageMedia, onMediaUpload }: { products: Product[]; loading: boolean; onAdd: (product: Product) => void; canManageMedia: boolean; onMediaUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
+  const [filter, setFilter] = useState('Todos')
+  const [search, setSearch] = useState('')
+  const [preview, setPreview] = useState<{ product: Product; media: ProductMedia[]; index: number } | null>(null)
+  const reduced = useReducedMotion()
+  const families = [...new Set(products.flatMap((product) => product.olfactive_families))].filter(Boolean)
+  const visible = useMemo(() => products.filter((product) => {
+    const ready = filter === 'Pronta entrega' ? product.availability === 'ready_to_ship' : filter === 'Encomenda' ? product.availability === 'preorder' : filter === 'Todos' || product.category.toLocaleLowerCase('pt-BR').includes(filter.toLocaleLowerCase('pt-BR')) || product.olfactive_families.some((family) => family.toLocaleLowerCase('pt-BR').includes(filter.toLocaleLowerCase('pt-BR')))
+    const text = `${product.name} ${product.category} ${product.description} ${product.olfactive_families.join(' ')}`.toLocaleLowerCase('pt-BR')
+    return ready && text.includes(search.toLocaleLowerCase('pt-BR'))
+  }), [products, filter, search])
+
+  return <section className="catalog-section section-pad" id="catalogo"><div className="section-heading catalog-heading"><div><p className="eyebrow"><span className="eyebrow-line" /> A SELEÇÃO MATOS</p><h2>Fragrâncias para<br /><em>ficar na memória.</em></h2></div><label className="catalog-search"><span>BUSCAR NA CURADORIA</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, nota ou família" /></label></div>
+    <div className="catalog-filters" role="group" aria-label="Filtrar perfumes">{[...filters, ...families].map((item) => <button key={item} className={filter === item ? 'selected' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div>
+    {loading ? <div className="catalog-message">Preparando a curadoria…</div> : visible.length ? <div className="product-grid">{visible.map((product, index) => {
+      const cover = product.product_media[0]
+      return <motion.article className="product-card" key={product.id} initial={reduced ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduced ? 0 : .45, delay: Math.min(index % 4, 3) * .07 }}>
+        <div className="product-media" onClick={() => cover && setPreview({ product, media: product.product_media, index: 0 })} role={cover ? 'button' : undefined} tabIndex={cover ? 0 : undefined} onKeyDown={(event) => { if (cover && (event.key === 'Enter' || event.key === ' ')) setPreview({ product, media: product.product_media, index: 0 }) }}>
+          {cover ? cover.media_type === 'video' ? <video src={cover.url} muted playsInline preload="none" /> : <img src={cover.url} alt={cover.alt_text || product.name} loading="lazy" /> : <div className="product-placeholder"><span>M</span><small>{product.category}</small></div>}
+          <span className="product-badge">{product.availability === 'ready_to_ship' ? 'PRONTA ENTREGA' : 'SOB ENCOMENDA'}</span>{product.product_media.length > 0 && <span className="media-count"><Eye size={12} /> {product.product_media.length} mídia{product.product_media.length > 1 ? 's' : ''}</span>}
+        </div>
+        <div className="product-info"><span className="product-category">{product.category}{product.olfactive_families[0] ? ` · ${product.olfactive_families[0]}` : ''}</span><h3>{product.name}</h3><p className="product-description">{product.description || 'Uma composição selecionada pela curadoria Matos.'}</p><div className="product-price-row"><span className="product-price">{currency.format(product.price)}</span>{product.compare_at_price && product.compare_at_price > product.price && <del>{currency.format(product.compare_at_price)}</del>}</div><button className="product-add" disabled={product.availability === 'ready_to_ship' && product.stock < 1} onClick={() => onAdd(product)}><ShoppingBag size={15} />{product.availability === 'ready_to_ship' && product.stock < 1 ? 'Indisponível' : 'Adicionar ao carrinho'}<ArrowRight size={14} /></button>{canManageMedia && <MediaControls product={product} onUpload={onMediaUpload} />}</div>
+      </motion.article>
+    })}</div> : <div className="catalog-message"><span>{products.length ? 'Nenhuma fragrância encontrada com esse filtro.' : 'A curadoria está sendo preparada.'}</span><small>{products.length ? 'Experimente outra busca ou categoria.' : 'Fale conosco para consultar pronta entrega e encomendas.'}</small></div>}
+    {preview && <div className="preview-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreview(null) }}><div className="preview-dialog" role="dialog" aria-modal="true" aria-label={`Mídia de ${preview.product.name}`}><button className="preview-close" onClick={() => setPreview(null)} aria-label="Fechar prévia"><X /></button>{preview.media[preview.index]?.media_type === 'video' ? <video className="preview-content" src={preview.media[preview.index].url} controls autoPlay playsInline /> : <img className="preview-content" src={preview.media[preview.index]?.url} alt={preview.media[preview.index]?.alt_text || preview.product.name} />}{preview.media.length > 1 && <div className="preview-controls"><button onClick={() => setPreview({ ...preview, index: (preview.index + preview.media.length - 1) % preview.media.length })} aria-label="Mídia anterior"><ArrowLeft /></button><span>{preview.index + 1} / {preview.media.length}</span><button onClick={() => setPreview({ ...preview, index: (preview.index + 1) % preview.media.length })} aria-label="Próxima mídia"><ArrowRight /></button></div>}<p>{preview.product.name}</p></div></div>}
+  </section>
+}
+
+function MediaControls({ product, onUpload }: { product: Product; onUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [capture, setCapture] = useState(false)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function submit(file: File) {
+    setBusy(true); setMessage('')
+    let prepared: ValidatedMedia | undefined
+    try { prepared = await validateAndPrepareMedia(file); await onUpload(product, prepared); setMessage('Mídia adicionada.') }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível enviar a mídia.') }
+    finally { if (prepared) URL.revokeObjectURL(prepared.previewUrl); setBusy(false) }
+  }
+  return <div className="media-controls"><button onClick={() => inputRef.current?.click()} disabled={busy}><ImagePlus size={13} /> {busy ? 'Enviando…' : 'Enviar mídia'}</button><button onClick={() => setCapture(true)} disabled={busy}><Camera size={13} /> Câmera</button><input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void submit(file); event.target.value = '' }} />{message && <small role="status">{message}</small>}{capture && <MediaCapture onClose={() => setCapture(false)} onConfirm={(media) => { void submit(media.file) }} />}</div>
+}

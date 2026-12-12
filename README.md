@@ -39,7 +39,12 @@ O contrato inicial desta etapa espera uma linha em `store_settings` com as colun
 
 `.env.example` documenta as variáveis previstas para as integrações futuras. `VITE_*` é embutido no bundle; use ali somente URL e chave pública anon do Supabase. `GITHUB_TOKEN` e `ADMIN_AUTH_SECRET` devem existir apenas no ambiente server-side/CI da futura integração, nunca no navegador. A chave `service_role` do Supabase também nunca deve ser publicada. Configure os mesmos nomes no provedor de deploy e mantenha `.env.local` fora do Git.
 
-## Escopo desta entrega
+## Catálogo, mídia e carrinho
 
-Esta base implementa a Parte 1: identidade visual, landing page responsiva, links dinâmicos de contato e carregamento de configurações com fallback. Catálogo transacional, carrinho, schema/pedidos e painel ADM pertencem às Partes 2–4. O link “Área ADM” já aponta para `/admin`, rota a ser conectada à autenticação quando o painel for desenvolvido.
+O catálogo lê produtos ativos e suas referências de mídia em `products` e `product_media`. Para aplicar a cotação de promoções públicas e cupons, execute também `supabase/part2-cart-coupons.sql` no Supabase SQL Editor. Configure os buckets `product-images` (público, 5 MB, JPG/PNG/WebP) e `product-videos` (público, 25 MB, MP4/WebM) no Storage.
 
+O upload/câmera aparece para uma sessão Supabase cujo `app_metadata.role` seja `admin`; a validação de MIME e tamanho também acontece no navegador e os arquivos seguem para Storage, com apenas caminhos salvos no banco. A captura usa a câmera traseira como padrão e permite alternar para a frontal. O carrinho é guardado no `localStorage` deste dispositivo e o botão final envia o resumo ao WhatsApp para confirmação do atendimento.
+
+## Próximas etapas
+
+O schema/pedidos e o painel ADM completo pertencem às Partes 3 e 4. O link “Área ADM” aponta para `/admin`, rota que será conectada ao fluxo de autenticação quando o painel for desenvolvido. Pedidos ainda não são gravados na tabela `orders` nesta etapa.

@@ -84,10 +84,21 @@ export default function AdminPanel() {
     const updateRateAndPanel = async () => {
       try {
         const quote = await fetchUsdQuote()
-        const { error } = await client.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
-        if (error) throw error
+        const productsResult = await client.from('products').select('id,base_price,base_compare_at_price').eq('base_currency', 'USD')
+        if (productsResult.error) throw productsResult.error
+        const priceUpdates = await Promise.all((productsResult.data || []).map((product) => client.from('products').update({
+          price: Number((Number(product.base_price) * quote.rate).toFixed(2)),
+          compare_at_price: product.base_compare_at_price == null ? null : Number((Number(product.base_compare_at_price) * quote.rate).toFixed(2)),
+        }).eq('id', product.id)))
+        const failedPriceUpdate = priceUpdates.find((result) => result.error)
+        if (failedPriceUpdate?.error) throw failedPriceUpdate.error
+        const settingsResult = await client.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true)
+        if (settingsResult.error) throw settingsResult.error
+        setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: quote.observed_at }))
         await refresh()
-      } catch { /* mantém a última cotação válida */ }
+      } catch (error) {
+        console.error('Falha na atualização automática da cotação:', error)
+      }
     }
     void updateRateAndPanel()
     const timer = window.setInterval(() => { void updateRateAndPanel() }, 30 * 60 * 1000)
@@ -124,10 +135,19 @@ export default function AdminPanel() {
     try {
       if (!supabase) throw new Error('Supabase ainda não está configurado.')
       const quote = await fetchUsdQuote()
-      const { error } = await supabase.rpc('apply_usd_rate', { p_rate: quote.rate, p_synced_at: quote.observed_at })
-      if (error) throw error
+      const productsResult = await supabase.from('products').select('id,base_price,base_compare_at_price').eq('base_currency', 'USD')
+      if (productsResult.error) throw productsResult.error
+      const priceUpdates = await Promise.all((productsResult.data || []).map((product) => supabase!.from('products').update({
+        price: Number((Number(product.base_price) * quote.rate).toFixed(2)),
+        compare_at_price: product.base_compare_at_price == null ? null : Number((Number(product.base_compare_at_price) * quote.rate).toFixed(2)),
+      }).eq('id', product.id)))
+      const failedPriceUpdate = priceUpdates.find((result) => result.error)
+      if (failedPriceUpdate?.error) throw failedPriceUpdate.error
+      const settingsResult = await supabase.from('store_settings').update({ usd_rate: quote.rate, last_usd_sync: quote.observed_at }).eq('id', true)
+      if (settingsResult.error) throw settingsResult.error
+      setSettings((current) => ({ ...current, usd_rate: quote.rate, last_usd_sync: quote.observed_at }))
       await refresh()
-      showNotice('Cotação atualizada: ' + money.format(quote.rate) + ' por USD · ' + quote.source, false, 'info')
+      showNotice('Cotação atualizada: ' + money.format(quote.rate) + ' por USD · ' + quote.source + ' · ' + (productsResult.data?.length || 0) + ' produto(s) recalculado(s).', false, 'info')
     } catch (error) {
       showNotice('Não foi possível atualizar a cotação: ' + describeExchangeRateError(error), true)
     } finally { setBusy(false) }
@@ -258,7 +278,7 @@ export default function AdminPanel() {
   const nav: Array<{ id: Tab; label: string; icon: typeof Settings }> = [{ id: 'settings', label: 'Identidade da loja', icon: Settings }, { id: 'products', label: 'Produtos', icon: Package }, { id: 'discounts', label: 'Descontos', icon: Tag }, { id: 'orders', label: 'Pedidos', icon: Truck }, { id: 'media', label: 'Saúde de mídia', icon: RefreshCw }]
   return <main className="admin-shell"><aside className="admin-sidebar"><a className="wordmark" href="/"><span className="wordmark-mark">M</span><span>{settings.store_name}<small>ADMINISTRAÇÃO</small></span></a><nav>{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon size={16} />{label}</button>)}</nav><button className="admin-signout" onClick={() => { void supabase?.auth.signOut().then(() => { setIsAdmin(false); window.location.assign('/admin') }) }}><LogOut size={15} /> Sair</button></aside>
     <section className="admin-content"><header className="admin-topbar"><div><span className="eyebrow dark-eyebrow">MATOS ALTA PERFUMARIA</span><h1>{nav.find((item) => item.id === tab)?.label}</h1></div><a href="/" className="admin-view-store">Ver vitrine <ArrowLeft size={14} /></a></header>
-      {tab === 'settings' && <><section className="admin-card exchange-rate-card"><div><span className="eyebrow dark-eyebrow">COTAÇÃO DE REFERÊNCIA</span><h2>US$ 1 = {settings.usd_rate > 0 ? money.format(settings.usd_rate) : 'aguardando cotação'}</h2><p>{settings.last_usd_sync ? 'Atualizada em ' + new Date(settings.last_usd_sync).toLocaleString('pt-BR') : 'A cotação será consultada quando o site carregar.'} · Taxa indicativa.</p></div><button type="button" className="admin-secondary" onClick={() => void updateExchangeRate()} disabled={busy}><RefreshCw size={14} className={busy ? 'spin' : undefined} /> {busy ? 'Consultando cotação…' : 'Atualizar cotação'}</button></section><form className="admin-card admin-settings" onSubmit={(event) => void saveSettings(event)}><h2>Identidade & contatos</h2><p>Altere a apresentação da loja e os canais de atendimento.</p><div className="admin-form-grid">{([
+      {tab === 'settings' && <><section className="admin-card exchange-rate-card"><div><span className="eyebrow dark-eyebrow">COTAÇÃO DE REFERÊNCIA</span><h2>US$ 1 = {settings.usd_rate > 0 ? money.format(settings.usd_rate) : 'aguardando cotação'}</h2><p>{settings.last_usd_sync ? 'Atualizada em ' + new Date(settings.last_usd_sync).toLocaleString('pt-BR') : 'A cotação será consultada quando o site carregar.'} · Fonte: AwesomeAPI com contingência automática. Taxa indicativa.</p></div><button type="button" className="admin-secondary" onClick={() => void updateExchangeRate()} disabled={busy}><RefreshCw size={14} className={busy ? 'spin' : undefined} /> {busy ? 'Consultando cotação…' : 'Atualizar cotação'}</button></section><form className="admin-card admin-settings" onSubmit={(event) => void saveSettings(event)}><h2>Identidade & contatos</h2><p>Altere a apresentação da loja e os canais de atendimento.</p><div className="admin-form-grid">{([
         ['store_name', 'Nome da loja'], ['tagline', 'Slogan principal'], ['subtitle', 'Subtítulo / posicionamento'], ['editorial_line', 'Frase editorial'], ['cta_text', 'Texto do botão principal'], ['whatsapp_number', 'WhatsApp'], ['instagram_handle', 'Instagram (handle)'], ['instagram_url', 'Link do Instagram'], ['support_email', 'E-mail de atendimento (opcional)'], ['shipping_text', 'Texto de entrega/envio'], ['whatsapp_message', 'Mensagem inicial do WhatsApp'], ['accent_color', 'Cor de destaque (hex)'],
       ] as Array<[keyof Omit<StoreSettings, 'editorial_content' | 'usd_rate' | 'last_usd_sync'>, string]>).map(([key, label]) => <label key={key} className={['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? 'wide' : ''}>{label}{['subtitle', 'editorial_line', 'shipping_text', 'whatsapp_message'].includes(key) ? <textarea rows={2} value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} /> : <input value={settings[key]} onChange={(event) => setSettings({ ...settings, [key]: event.target.value })} type={key === 'support_email' ? 'email' : 'text'} />}</label>)}</div><button className="button button-gold" disabled={busy}><Save size={15} /> {busy ? 'Salvando…' : 'Salvar configurações'}</button></form></>}
 

@@ -156,3 +156,15 @@ button,a,.catalog-filters button,.product-thumbnails button,.gallery-arrow{ -web
 @media(max-width:720px){.header>.header-logo{grid-column:2;grid-row:1;width:66px;height:66px;margin-left:6px}.header{grid-template-columns:35px minmax(0,1fr) auto}}
 @media(max-width:380px){.header>.header-logo{width:58px;height:58px;margin-left:2px}.header{padding-inline:12px;grid-template-columns:30px minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:reduce){.header-logo img{transition:none}}
+
+/* Live exchange-rate badge in the catalog heading */
+.catalog-heading{position:relative;align-items:end;column-gap:28px}
+.catalog-exchange-rate{grid-column:2;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:170px;margin-top:12px;padding:12px 15px;border:1px solid rgba(194,157,91,.28);background:linear-gradient(135deg,rgba(194,157,91,.09),rgba(25,21,18,.3));text-align:right}
+.catalog-exchange-label{font-size:8px;letter-spacing:.19em;color:var(--gold);font-weight:600}
+.catalog-exchange-rate strong{font:500 20px 'Playfair Display',serif;color:#f3eadb;letter-spacing:.02em}
+.catalog-exchange-rate small{font-size:9px;line-height:1.4;color:#aaa096}
+@media(max-width:720px){
+ .catalog-heading{align-items:stretch;gap:18px}
+ .catalog-exchange-rate{grid-column:1;justify-self:start;align-items:flex-start;min-width:0;width:auto;max-width:100%;margin-top:0;padding:9px 12px;text-align:left}
+ .catalog-exchange-rate strong{font-size:18px}
+}

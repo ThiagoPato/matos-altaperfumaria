@@ -116,7 +116,7 @@ export default function App() {
       <Route path="/admin" element={<AdminPanel />} />
       <Route path="/" element={<StoreLayout settings={settings} cartCount={cartLines.reduce((sum, line) => sum + line.quantity, 0)} menuOpen={menuOpen} setMenuOpen={setMenuOpen} />}>
         <Route index element={<HomePage settings={settings} products={products} />} />
-        <Route path="produtos" element={<Catalog products={products} loading={productsLoading} onAdd={addProduct} canManageMedia={canManageMedia} onMediaUpload={uploadProductMedia} />} />
+        <Route path="produtos" element={<Catalog products={products} loading={productsLoading} onAdd={addProduct} canManageMedia={canManageMedia} onMediaUpload={uploadProductMedia} storedUsdRate={settings.usd_rate} storedUsdSync={settings.last_usd_sync} />} />
         <Route path="produto/:slug" element={<ProductPage products={products} settings={settings} onAdd={addProduct} />} />
         <Route path="carrinho" element={<CartDrawer mode="page" open onClose={() => navigate('/produtos')} lines={cartLines} onQuantity={changeQuantity} onRemove={(id) => setCartLines((current) => current.filter((line) => line.product.id !== id))} onClear={() => setCartLines([])} settings={settings} />} />
         <Route path="sobre" element={<AboutPage settings={settings} />} />

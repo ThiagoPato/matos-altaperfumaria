@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, Instagram, LockKeyhole, Menu, ShoppingBag, X } from 'lucide-react'
+import { ArrowUpRight, Ellipsis, Instagram, LockKeyhole, ShoppingBag, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { defaultSettings, type StoreSettings } from '../data/defaults'
 import { loadStoreSettings, whatsappLink } from '../lib/settings'
@@ -22,14 +22,36 @@ function StoreLayout({ settings, cartCount, menuOpen, setMenuOpen }: { settings:
   const wa = whatsappLink(settings)
   const reduced = useReducedMotion()
   const location = useLocation()
+  const menuRoot = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRoot.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen, setMenuOpen])
   return <div className="site" style={{ '--gold': settings.accent_color } as CSSProperties}>
     <div className="announcement"><span>{settings.editorial_content.announcement}</span><i />{settings.shipping_text}</div>
-    <header className="header">
-      <button className="menu-toggle icon-button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-      <Link className="header-logo" to="/" aria-label={`${settings.store_name} — página inicial`}><img src="/matos-logo.svg" alt="Matos Alta Perfumaria" width="390" height="88" /></Link>
-      <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Navegação principal">
-        <Link to="/produtos" onClick={() => setMenuOpen(false)}>Catálogo</Link><Link to="/sobre" onClick={() => setMenuOpen(false)}>Sobre</Link><a href={wa} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Atendimento</a>
-      </nav>
+    <header className="header" ref={menuRoot}>
+      <div className="header-brand-menu">
+        <Link className="header-logo" to="/" aria-label={`${settings.store_name} — página inicial`}><img src="/matos-logo.svg" alt="Matos Alta Perfumaria" width="390" height="88" /></Link>
+        <button className={menuOpen ? 'nav-trigger nav-trigger-open' : 'nav-trigger'} type="button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={19} strokeWidth={1.7} /> : <Ellipsis size={22} strokeWidth={1.8} />}
+        </button>
+        <nav id="main-navigation" className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Navegação principal" aria-hidden={!menuOpen}>
+          <Link to="/produtos" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Catálogo</Link>
+          <Link to="/sobre" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Sobre</Link>
+          <a href={wa} target="_blank" rel="noopener noreferrer" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Atendimento</a>
+        </nav>
+      </div>
       <div className="header-actions"><a className="header-cta" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={14} /></a><Link className="cart-trigger" to="/carrinho" aria-label={"Abrir carrinho, " + cartCount + " itens"}><ShoppingBag size={18} /><span>{cartCount}</span></Link></div>
     </header>
     <motion.div key={location.pathname} className="route-transition" initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24 }}>

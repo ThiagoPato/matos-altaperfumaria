@@ -334,6 +334,6 @@ button{cursor:pointer}
 }
 
 /* Identidade horizontal do cabeçalho: marca vetorial, sem aparência de avatar. */
-.header-logo{grid-column:1;grid-row:1;display:flex;align-items:center;justify-self:start;width:196px;height:58px;min-width:0;overflow:visible;}
+.header-logo{grid-column:1;grid-row:1;display:flex;align-items:center;justify-self:start;width:244px;height:68px;min-width:0;overflow:visible;}
 .header-logo img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;object-position:left center;}
-@media(max-width:720px){.header-logo{grid-column:2;grid-row:1;width:154px;height:48px;margin-left:10px;}}
+@media(max-width:720px){.header-logo{grid-column:2;grid-row:1;width:188px;height:56px;margin-left:10px;}}

@@ -34,6 +34,9 @@ function OrbitalRings() {
         <motion.path d="M102 355C181 421 351 423 430 318" stroke="url(#orbit-gold)" strokeWidth="1" strokeLinecap="round" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .42 }} transition={{ duration: reduced ? 0 : 1.65, delay: .4 }}/>
       </g>
     </svg>
+    <svg className="hero-orbit-foreground" viewBox="0 0 520 520" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+      <motion.path d="M112 346C166 401 351 424 414 345" stroke="url(#orbit-gold)" strokeWidth="1.05" strokeLinecap="round" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: .3 }} transition={{ duration: reduced ? 0 : 1.5, delay: .48 }}/>
+    </svg>
   </motion.div>
 }
 

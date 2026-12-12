@@ -1,57 +1,49 @@
 # Matos Alta Perfumaria
 
-Vitrine responsiva construída com React, TypeScript e Vite. Motion anima a entrada do conteúdo e o CSS próprio define a identidade editorial, com respeito a `prefers-reduced-motion`. Supabase fornece configurações, catálogo, mídia, cupons e pedidos.
-
-## Stack
-
-- React + TypeScript e Vite para a interface e build estático.
-- Supabase JS para Auth, Postgres e Storage.
-- Motion e Lucide React para animações e ícones.
+Vitrine multipágina responsiva com React, TypeScript, Vite e React Router. A loja usa Supabase para autenticação, catálogo, mídia, descontos, pedidos e conteúdo editável. O Cloudflare Pages publica alterações de código quando há commits na branch `main`; dados editados pelo painel ficam no Supabase.
 
 ## Configurar o Supabase
 
-1. No Supabase, abra **SQL Editor → New query** e execute `supabase/schema.sql`.
-2. No **Storage → New bucket**, crie `product-images` como público, com limite de 5 MB e MIME `image/jpeg`, `image/png`, `image/webp`.
-3. Crie `product-videos` como público, com limite de 25 MB e MIME `video/mp4`, `video/webm`.
-4. Execute `supabase/part2-cart-coupons.sql`, `supabase/part3-create-order.sql` e `supabase/part4-editorial-content.sql` no SQL Editor. A migration da Parte 2 configura as policies de upload/remoção para contas admin. Não abra upload público anônimo.
-5. Crie a conta do administrador em **Authentication → Users**. O login do painel usa Supabase Auth; a conta precisa ter `app_metadata.role` igual a `admin`. Não use `user_metadata` para conceder permissões.
+1. Execute `supabase/schema.sql`.
+2. Crie os buckets públicos `product-images` (5 MB, JPG/PNG/WebP) e `product-videos` (25 MB, MP4/WebM).
+3. Execute `supabase/part2-cart-coupons.sql` e `supabase/part4-editorial-content.sql`.
+4. Execute `supabase/part5-multipage-currency.sql` para adicionar moeda base, cotação e snapshots.
+5. Execute novamente o arquivo atualizado `supabase/part3-create-order.sql`. Essa função registra os valores em BRL e, para produtos em USD, a moeda e o valor originais usados no pedido.
+6. Crie usuários administradores e atribua `app_metadata.role = admin` pelo procedimento já documentado no Supabase.
 
-Depois de criar o usuário admin, você pode atribuir a role pelo SQL Editor substituindo o e-mail:
+## Cotação USD/BRL
 
-```sql
-update auth.users
-set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
-where email = 'seu-email@exemplo.com';
+O serviço `supabase/functions/usd-rate/index.ts` consulta a AwesomeAPI e usa a Frankfurter como fallback. A cotação é indicativa; a AwesomeAPI informa valores em tempo real com cache de um minuto sem chave, e a Frankfurter fornece taxas de referência que podem ser atualizadas ao longo do dia. [Documentação AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas) · [Documentação Frankfurter](https://frankfurter.dev/).
+
+Depois de instalar e autenticar o Supabase CLI:
+
+```sh
+supabase link --project-ref SEU_PROJECT_REF
+supabase functions deploy usd-rate
 ```
 
-Saia da sessão e entre novamente depois de alterar a role, para renovar o JWT.
-
-O schema permite leitura pública de configurações, produtos ativos, referências de mídia e promoções públicas. Dados pessoais dos pedidos e cupons privados ficam restritos à conta admin. O RPC `create_store_order` valida novamente preços, estoque e desconto no banco antes de gravar um pedido. A coluna `editorial_content` mantém os textos e imagens editoriais editáveis pelo painel.
-
-## Publicação no Cloudflare Pages
-
-O Cloudflare Pages acompanha a branch `main`: cada commit publicado no GitHub dispara um novo build e deploy do código. As alterações de produtos, mídia, descontos e identidade feitas no painel são gravadas diretamente no Supabase e aparecem na loja sem precisar sincronizar arquivos ou fazer um novo deploy.
-
-## Rodar localmente
-
-1. Use Node.js 22.12+.
-2. Copie `.env.example` para `.env.local` e configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
-3. Execute `npm install` e `npm run dev`.
-
-Sem Supabase configurado, a loja mostra a identidade padrão e o catálogo informa que a curadoria está sendo preparada. O envio de pedido nesse modo vai direto para o WhatsApp e não é gravado no banco.
+As variáveis internas `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são disponibilizadas às Edge Functions pelo Supabase. O site atualiza a cotação ao abrir e a cada cinco minutos; o serviço mantém a última cotação válida em `store_settings` e recalcula os produtos USD em BRL. Não coloque a chave service role no Cloudflare Pages nem em variáveis `VITE_*`.
 
 ## Cloudflare Pages
 
-- Framework: **Vite**
+- Framework: Vite
 - Build command: `npm run build`
-- Build output directory: `dist`
-- Production branch: `main`
-- Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+- Build output: `dist`
+- Branch de produção: `main`
+- Variáveis de produção: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 
-Cadastre as variáveis de produção e Preview conforme necessário. Faça um novo deploy depois de alterar variáveis de build.
+O arquivo `public/_redirects` permite abrir e recarregar diretamente URLs como `/produtos`, `/produto/:slug`, `/carrinho`, `/sobre` e `/admin`.
 
-## Funcionalidades no painel
+## Recursos
 
-O link **Área ADM** abre `/admin`, protegido por Supabase Auth e pela role administrativa. O painel edita identidade, produtos, mídia, descontos e estados dos pedidos. Essas informações são salvas diretamente no Supabase. A câmera requer permissão do navegador e origem segura (HTTPS), como o domínio publicado do Cloudflare.
+- Home editorial, catálogo com filtros, busca e ordenação, página de produto, carrinho/checkout, sobre e administração.
+- Produtos podem ter preço base em BRL ou USD. O checkout, cupons e pedidos usam preço em BRL; o histórico do pedido mantém a moeda e o valor de origem.
+- O painel oferece edição da loja, catálogo, câmera e mídia, descontos, pedidos, cotação e toasts animados.
+- O rodapé inclui os canais da loja e os links do criador do site.
+- Alterações do catálogo e das configurações são salvas no Supabase. Não é necessário sincronizar dados do painel para o GitHub.
 
-Imagens são comprimidas no navegador e limitadas a 5 MB; vídeos são limitados a 25 MB. Os arquivos vão para Storage e a tabela `product_media` guarda somente as referências.
+## Desenvolvimento local
+
+1. Use Node.js 22.12+.
+2. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+3. Execute `npm install` e `npm run dev`.

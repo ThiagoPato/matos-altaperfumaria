@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Instagram, LockKeyhole, Menu, ShoppingBag, X } from 'lucide-react'
+import { ArrowUpRight, Instagram, LockKeyhole, Menu, ShoppingBag, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { defaultSettings, type StoreSettings } from '../data/defaults'
 import { loadStoreSettings, whatsappLink } from '../lib/settings'
@@ -15,7 +15,7 @@ import { AboutPage, HomePage, NotFoundPage, ProductPage } from './SitePages'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [pathname])
   return null
 }
 

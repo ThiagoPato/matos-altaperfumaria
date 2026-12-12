@@ -43,7 +43,7 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
   </section>
 }
 
-export function MediaControls({ product, onUpload }: { product: Product; onUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
+export function MediaControls({ product, onUpload, onFeedback }: { product: Product; onUpload: (product: Product, media: ValidatedMedia) => Promise<void>; onFeedback?: (message: string, isError: boolean) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [capture, setCapture] = useState(false)
   const [message, setMessage] = useState('')
@@ -52,7 +52,7 @@ export function MediaControls({ product, onUpload }: { product: Product; onUploa
     setBusy(true); setMessage('')
     let prepared: ValidatedMedia | undefined
     try { prepared = await validateAndPrepareMedia(file); await onUpload(product, prepared); setMessage('Mídia adicionada.') }
-    catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível enviar a mídia.') }
+    catch (error) { const message = error instanceof Error ? error.message : 'Não foi possível enviar a mídia.'; setMessage(message); onFeedback?.(message, true) }
     finally { if (prepared) URL.revokeObjectURL(prepared.previewUrl); setBusy(false) }
   }
   return <div className="media-controls"><button onClick={() => inputRef.current?.click()} disabled={busy}><ImagePlus size={13} /> {busy ? 'Enviando…' : 'Enviar mídia'}</button><button onClick={() => setCapture(true)} disabled={busy}><Camera size={13} /> Câmera</button><input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void submit(file); event.target.value = '' }} />{message && <small role="status">{message}</small>}{capture && <MediaCapture onClose={() => setCapture(false)} onConfirm={(media) => { void submit(media.file) }} />}</div>

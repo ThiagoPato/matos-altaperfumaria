@@ -21,6 +21,24 @@ const emptyDiscount: DiscountForm = { name: '', code: '', discount_type: 'percen
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const splitCsv = (value: string) => value.split(',').map((part) => part.trim()).filter(Boolean)
 
+function describeExchangeRateError(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (error && typeof error === 'object') {
+    const value = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown }
+    const code = typeof value.code === 'string' ? value.code : ''
+    if (code === 'PGRST202' || code === '42883') {
+      return 'A função de atualização da cotação não foi encontrada no banco. Confira se a migração supabase/part5-multipage-currency.sql foi executada no Supabase.'
+    }
+    if (code === '42501') {
+      return 'O Supabase negou a atualização por falta de permissão. Verifique se a sessão está autenticada como administradora.'
+    }
+    const details = [value.message, value.details, value.hint]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+    return [code ? `[${code}]` : '', ...details].filter(Boolean).join(' — ') || 'O serviço retornou um erro sem detalhes.'
+  }
+  return typeof error === 'string' && error.trim() ? error : 'Falha desconhecida ao atualizar a cotação.'
+}
+
 export default function AdminPanel() {
   const [sessionReady, setSessionReady] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -116,7 +134,7 @@ export default function AdminPanel() {
       await refresh()
       showNotice('Cotação atualizada: ' + money.format(quote.rate) + ' por USD · ' + quote.source, false, 'info')
     } catch (error) {
-      showNotice('Não foi possível atualizar a cotação: ' + (error instanceof Error ? error.message : 'erro inesperado'), true)
+      showNotice('Não foi possível atualizar a cotação: ' + describeExchangeRateError(error), true)
     } finally { setBusy(false) }
   }
 

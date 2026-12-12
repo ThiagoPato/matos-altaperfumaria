@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Camera, Check, Eye, ImagePlus, ShoppingBag, X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Product, ProductMedia } from '../lib/catalog'
@@ -14,6 +14,7 @@ const availabilityFilters = ['Todos', 'Pronta entrega', 'Encomenda']
 export type CartLine = { product: Product; quantity: number }
 
 export default function Catalog({ products, loading, onAdd, canManageMedia, onMediaUpload, storedUsdRate, storedUsdSync }: { products: Product[]; loading: boolean; onAdd: (product: Product) => void; canManageMedia: boolean; onMediaUpload: (product: Product, media: ValidatedMedia) => Promise<void>; storedUsdRate: number; storedUsdSync: string | null }) {
+  const navigate = useNavigate()
   const [selectedCategory, setSelectedCategory] = useState('Todos')
   const [selectedAvailability, setSelectedAvailability] = useState('Todos')
   const [selectedFamily, setSelectedFamily] = useState('Todos')
@@ -57,7 +58,7 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
     </div><label className="catalog-sort">Ordenar por<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="featured">Destaques</option><option value="name">Nome</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label></div>
     {loading ? <div className="product-grid catalog-skeletons" aria-label="Carregando perfumes" aria-busy="true">{Array.from({ length: 6 }, (_, index) => <div className="skeleton-card" key={index}><div className="skeleton-media" /><div className="skeleton-line" /><div className="skeleton-line short" /><div className="skeleton-button" /></div>)}</div> : visible.length ? <div className="product-grid">{visible.map((product, index) => {
       const cover = product.product_media[0]
-      return <motion.article className="product-card" key={product.id} initial={reduced ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduced ? 0 : .45, delay: Math.min(index % 4, 3) * .07 }}>
+      return <motion.article className="product-card product-card-clickable" key={product.id} role="link" tabIndex={0} aria-label={"Abrir detalhes de " + product.name} onClick={(event) => { const target = event.target as HTMLElement; if (target.closest('a,button,input,select,textarea,[role="button"]')) return; navigate("/produto/" + encodeURIComponent(product.slug)) }} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate("/produto/" + encodeURIComponent(product.slug)) } }} initial={reduced ? false : { opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: reduced ? 0 : .45, delay: Math.min(index % 4, 3) * .07 }}>
         <div className="product-media" onClick={() => cover && setPreview({ product, media: product.product_media, index: 0 })} role={cover ? 'button' : undefined} tabIndex={cover ? 0 : undefined} onKeyDown={(event) => { if (cover && (event.key === 'Enter' || event.key === ' ')) setPreview({ product, media: product.product_media, index: 0 }) }}>
           {cover ? cover.media_type === 'video' ? <video src={cover.url} muted playsInline preload="none" /> : <img src={cover.url} alt={cover.alt_text || product.name} loading="lazy" decoding="async" /> : <div className="product-placeholder"><span>M</span><small>{product.category}</small></div>}
           {product.product_media.length > 0 && <span className="media-count"><Eye size={12} /> {product.product_media.length} mídia{product.product_media.length > 1 ? 's' : ''}</span>}

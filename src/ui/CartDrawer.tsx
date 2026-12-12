@@ -32,9 +32,14 @@ export default function CartDrawer({ open, onClose, lines, onQuantity, onRemove,
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey); document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [open, onClose])
+    const previousOverflow = document.body.style.overflow
+    document.addEventListener('keydown', onKey)
+    if (mode === 'drawer') document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (mode === 'drawer') document.body.style.overflow = previousOverflow
+    }
+  }, [open, onClose, mode])
   useEffect(() => { setQuote(null); setCouponMessage('') }, [lines])
   useEffect(() => {
     if (!open || code.trim() || lines.length === 0 || !supabase) return
@@ -103,3 +108,4 @@ export default function CartDrawer({ open, onClose, lines, onQuantity, onRemove,
     {lines.length > 0 && !orderResult && <div className="cart-summary"><div className="coupon-form"><label htmlFor="coupon-code">CUPOM DE DESCONTO</label><div><input id="coupon-code" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase()); setQuote(null); setCouponMessage('') }} placeholder="Digite o código" /><button onClick={() => void applyCoupon()} disabled={couponBusy || !code.trim()}>{couponBusy ? '…' : 'Aplicar'}</button></div>{couponMessage && <p role="status" className={quote ? 'coupon-success' : 'coupon-error'}>{couponMessage}</p>}</div><div className="summary-row"><span>Subtotal</span><strong>{currency.format(subtotal)}</strong></div>{discount > 0 && <div className="summary-row discount-row"><span>Desconto {quote?.coupon_code && `(${quote.coupon_code})`}</span><strong>−{currency.format(discount)}</strong></div>}<div className="summary-row total-row"><span>Total do pedido</span><strong>{currency.format(total)}</strong></div><form className="order-form" onSubmit={(event) => void submitOrder(event)}><label>SEUS DADOS PARA O PEDIDO</label><input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Nome completo" autoComplete="name" required minLength={2} maxLength={120} /><input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="WhatsApp com DDD" type="tel" autoComplete="tel" required minLength={10} maxLength={20} /><input value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} placeholder="E-mail (opcional)" type="email" autoComplete="email" maxLength={254} /><textarea value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} placeholder="Observações (opcional)" maxLength={500} rows={2} />{orderError && <p className="order-error" role="alert">{orderError}</p>}{supabase ? <button className="button button-gold checkout-button" type="submit" disabled={orderBusy}>{orderBusy ? 'Registrando pedido…' : 'Registrar pedido'} <ArrowRight size={16} /></button> : <a className="button button-gold checkout-button" href={whatsappLink(settings, orderMessage)} target="_blank" rel="noreferrer">Continuar pelo WhatsApp <ArrowRight size={16} /></a>}</form><small className="checkout-note">Após registrar, você poderá enviar o resumo pelo WhatsApp. Frete combinado à parte.</small></div>}
   </aside></>
 }
+

@@ -22,6 +22,19 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('featured')
   const [preview, setPreview] = useState<{ product: Product; media: ProductMedia[]; index: number } | null>(null)
+  const [liveUsdQuote, setLiveUsdQuote] = useState<UsdRateQuote | null>(null)
+  useEffect(() => {
+    let active = true
+    const refreshQuote = async () => {
+      try {
+        const quote = await fetchUsdQuote()
+        if (active) setLiveUsdQuote(quote)
+      } catch { /* mantém a cotação salva no banco como contingência visual */ }
+    }
+    void refreshQuote()
+    const timer = window.setInterval(() => { void refreshQuote() }, 5 * 60 * 1000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [])
   const reduced = useReducedMotion()
   const families = [...new Set(products.flatMap((product) => product.olfactive_families))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const shownFamilies = showAllFamilies ? families : families.slice(0, 6)

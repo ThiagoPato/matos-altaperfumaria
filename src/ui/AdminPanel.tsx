@@ -1,18 +1,22 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Check, CircleAlert, LogOut, Package, RefreshCw, Save, Settings, Tag, Truck, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { AlertTriangle, ArrowLeft, Check, CircleAlert, Info, LogOut, Package, RefreshCw, Save, Settings, Tag, Truck, X } from 'lucide-react'
 import { defaultSettings, type EditorialContent, type StoreSettings } from '../data/defaults'
 import { loadProducts, type Product } from '../lib/catalog'
 import { IMAGE_LIMIT, VIDEO_LIMIT, type ValidatedMedia } from '../lib/media'
 import { supabase } from '../lib/supabase'
+import { refreshUsdRate } from '../lib/usdRate'
 import { MediaControls } from './Catalog'
 
 type Tab = 'settings' | 'products' | 'discounts' | 'orders' | 'media'
 type Discount = { id: string; name: string; code: string | null; discount_type: 'percent' | 'fixed'; value: number; applies_to: 'cart' | 'product' | 'category'; product_id: string | null; category: string | null; minimum_purchase: number; starts_at: string | null; ends_at: string | null; is_active: boolean; redemption_count: number }
-type Order = { id: string; order_number: string; customer_name: string; customer_phone: string; customer_email: string | null; customer_notes: string; items: Array<{ name: string; quantity: number; unit_price: number; line_total: number }>; coupon_code: string | null; subtotal: number; discount_amount: number; total: number; status: 'new' | 'preparing' | 'shipped' | 'completed' | 'cancelled'; created_at: string }
-type ProductForm = { id?: string; name: string; slug: string; description: string; category: string; price: string; compare_at_price: string; availability: 'ready_to_ship' | 'preorder'; olfactive_families: string; top_notes: string; heart_notes: string; base_notes: string; stock: string; is_active: boolean; is_featured: boolean }
+type Order = { id: string; order_number: string; customer_name: string; customer_phone: string; customer_email: string | null; customer_notes: string; items: Array<{ name: string; quantity: number; unit_price: number; line_total: number; base_currency?: 'USD' | 'BRL'; base_price?: number; usd_rate?: number | null }>; coupon_code: string | null; subtotal: number; discount_amount: number; total: number; status: 'new' | 'preparing' | 'shipped' | 'completed' | 'cancelled'; created_at: string }
+type ToastKind = 'success' | 'info' | 'warning' | 'error'
+type AdminToast = { id: string; message: string; kind: ToastKind }
+type ProductForm = { id?: string; name: string; slug: string; description: string; category: string; price: string; base_currency: 'USD' | 'BRL'; compare_at_price: string; availability: 'ready_to_ship' | 'preorder'; olfactive_families: string; top_notes: string; heart_notes: string; base_notes: string; stock: string; is_active: boolean; is_featured: boolean }
 type DiscountForm = { id?: string; name: string; code: string; discount_type: 'percent' | 'fixed'; value: string; applies_to: 'cart' | 'product' | 'category'; product_id: string; category: string; minimum_purchase: string; is_active: boolean }
 
-const emptyProduct: ProductForm = { name: '', slug: '', description: '', category: 'Importados', price: '', compare_at_price: '', availability: 'ready_to_ship', olfactive_families: '', top_notes: '', heart_notes: '', base_notes: '', stock: '1', is_active: true, is_featured: false }
+const emptyProduct: ProductForm = { name: '', slug: '', description: '', category: 'Importados', price: '', base_currency: 'BRL', compare_at_price: '', availability: 'ready_to_ship', olfactive_families: '', top_notes: '', heart_notes: '', base_notes: '', stock: '1', is_active: true, is_featured: false }
 const emptyDiscount: DiscountForm = { name: '', code: '', discount_type: 'percent', value: '', applies_to: 'cart', product_id: '', category: '', minimum_purchase: '0', is_active: true }
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const splitCsv = (value: string) => value.split(',').map((part) => part.trim()).filter(Boolean)
@@ -32,8 +36,8 @@ export default function AdminPanel() {
   const [productForm, setProductForm] = useState<ProductForm>(emptyProduct)
   const [discountForm, setDiscountForm] = useState<DiscountForm>(emptyDiscount)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [noticeError, setNoticeError] = useState(false)
+  const [toasts, setToasts] = useState<AdminToast[]>([])
+  const toastTimers = useRef(new Map<string, number>())
 
   const refresh = useCallback(async () => {
     if (!supabase) return
@@ -63,9 +67,42 @@ export default function AdminPanel() {
     return () => data.subscription.unsubscribe()
   }, [])
   useEffect(() => { if (isAdmin) void refresh() }, [isAdmin, refresh])
+  useEffect(() => () => { toastTimers.current.forEach((timer) => window.clearTimeout(timer)); toastTimers.current.clear() }, [])
 
-  function showNotice(message: string, isError = false) { setNotice(message); setNoticeError(isError); window.setTimeout(() => setNotice(''), 5000) }
+  function dismissToast(id: string) {
+    const timer = toastTimers.current.get(id)
+    if (timer) window.clearTimeout(timer)
+    toastTimers.current.delete(id)
+    setToasts((current) => current.filter((toast) => toast.id !== id))
+  }
+  function pauseToast(id: string) {
+    const timer = toastTimers.current.get(id)
+    if (timer) window.clearTimeout(timer)
+    toastTimers.current.delete(id)
+  }
+  function resumeToast(id: string) {
+    if (toastTimers.current.has(id)) return
+    const timer = window.setTimeout(() => dismissToast(id), 5000)
+    toastTimers.current.set(id, timer)
+  }
+  function showNotice(message: string, isError = false, kind?: ToastKind) {
+    const id = crypto.randomUUID()
+    const inferred: ToastKind = kind || (isError ? 'error' : /cotação|atualizando|consultando/i.test(message) ? 'info' : 'success')
+    setToasts((current) => [...current.slice(-3), { id, message, kind: inferred }])
+    toastTimers.current.set(id, window.setTimeout(() => dismissToast(id), 5000))
+  }
   async function requireSupabase() { if (!supabase) throw new Error('Configure as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.') }
+
+  async function updateExchangeRate() {
+    setBusy(true)
+    try {
+      const result = await refreshUsdRate()
+      await refresh()
+      if (result) showNotice('Cotação atualizada: ' + money.format(result.rate) + ' por USD · ' + result.source, false, 'info')
+    } catch (error) {
+      showNotice('Não foi possível atualizar a cotação: ' + (error instanceof Error ? error.message : 'erro inesperado'), true)
+    } finally { setBusy(false) }
+  }
 
   async function signIn(event: FormEvent) {
     event.preventDefault(); setAuthError('')
@@ -101,18 +138,24 @@ export default function AdminPanel() {
   }
 
   function editProduct(product: Product) {
-    setProductForm({ id: product.id, name: product.name, slug: product.slug, description: product.description, category: product.category, price: String(product.price), compare_at_price: product.compare_at_price == null ? '' : String(product.compare_at_price), availability: product.availability, olfactive_families: product.olfactive_families.join(', '), top_notes: product.top_notes.join(', '), heart_notes: product.heart_notes.join(', '), base_notes: product.base_notes.join(', '), stock: String(product.stock), is_active: product.is_active, is_featured: product.is_featured })
+    setProductForm({ id: product.id, name: product.name, slug: product.slug, description: product.description, category: product.category, price: String(product.base_price ?? product.price), base_currency: product.base_currency || 'BRL', compare_at_price: product.base_compare_at_price == null ? '' : String(product.base_compare_at_price), availability: product.availability, olfactive_families: product.olfactive_families.join(', '), top_notes: product.top_notes.join(', '), heart_notes: product.heart_notes.join(', '), base_notes: product.base_notes.join(', '), stock: String(product.stock), is_active: product.is_active, is_featured: product.is_featured })
     setTab('products'); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function saveProduct(event: FormEvent) {
     event.preventDefault(); await requireSupabase()
-    const record = { name: productForm.name.trim(), slug: productForm.slug.trim().toLowerCase().replace(/\s+/g, '-'), description: productForm.description.trim(), category: productForm.category.trim(), price: Number(productForm.price), compare_at_price: productForm.compare_at_price ? Number(productForm.compare_at_price) : null, availability: productForm.availability, olfactive_families: splitCsv(productForm.olfactive_families), top_notes: splitCsv(productForm.top_notes), heart_notes: splitCsv(productForm.heart_notes), base_notes: splitCsv(productForm.base_notes), stock: Number(productForm.stock), is_active: productForm.is_active, is_featured: productForm.is_featured }
+    const basePrice = Number(productForm.price)
+    const baseCompare = productForm.compare_at_price ? Number(productForm.compare_at_price) : null
+    if (!Number.isFinite(basePrice) || basePrice < 0) { showNotice('Informe um valor válido para o perfume.', true); return }
+    if (productForm.base_currency === 'USD' && settings.usd_rate <= 0) { showNotice('A cotação USD/BRL ainda não está disponível. Atualize a cotação e tente novamente.', true); return }
+    const rate = productForm.base_currency === 'USD' ? settings.usd_rate : 1
+    const toBrl = (value: number) => Math.round((value * rate + Number.EPSILON) * 100) / 100
+    const record = { name: productForm.name.trim(), slug: productForm.slug.trim().toLowerCase().replace(/\s+/g, '-'), description: productForm.description.trim(), category: productForm.category.trim(), price: toBrl(basePrice), base_currency: productForm.base_currency, base_price: basePrice, base_compare_at_price: baseCompare, compare_at_price: baseCompare == null ? null : toBrl(baseCompare), availability: productForm.availability, olfactive_families: splitCsv(productForm.olfactive_families), top_notes: splitCsv(productForm.top_notes), heart_notes: splitCsv(productForm.heart_notes), base_notes: splitCsv(productForm.base_notes), stock: Number(productForm.stock), is_active: productForm.is_active, is_featured: productForm.is_featured }
     setBusy(true)
     const result = productForm.id ? await supabase!.from('products').update(record).eq('id', productForm.id) : await supabase!.from('products').insert(record)
     setBusy(false)
-    if (result.error) { showNotice(`Não foi possível salvar o perfume: ${result.error.message}`, true); return }
-    setProductForm(emptyProduct); await afterCatalogChange('Perfume salvo. As alterações já aparecem na vitrine.')
+    if (result.error) { showNotice('Não foi possível salvar o perfume: ' + result.error.message, true); return }
+    setProductForm(emptyProduct); await afterCatalogChange(productForm.id ? 'Perfume atualizado.' : 'Perfume cadastrado com sucesso.')
   }
 
   async function deleteProduct(product: Product) {

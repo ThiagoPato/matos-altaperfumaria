@@ -148,3 +148,11 @@ button,a,.catalog-filters button,.product-thumbnails button,.gallery-arrow{ -web
  .hero-orbit-stage{transform:none!important}
  .hero-orbit-svg *{transition:none!important}
 }
+/* Official brand mark in the store header */
+.header>.header-logo{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:flex-start;width:78px;height:78px;min-width:44px;min-height:44px;overflow:hidden;border-radius:50%;line-height:0;-webkit-tap-highlight-color:transparent}
+.header-logo img{display:block;width:100%;height:100%;max-width:none;object-fit:contain;filter:drop-shadow(0 0 0 rgba(215,174,91,0));transition:filter .28s ease,transform .28s ease}
+@media(hover:hover) and (pointer:fine){.header-logo:hover img{filter:drop-shadow(0 0 7px rgba(215,174,91,.34));transform:scale(1.035)}}
+.header-logo:active img{filter:drop-shadow(0 0 6px rgba(215,174,91,.3));transform:scale(.985)}
+@media(max-width:720px){.header>.header-logo{grid-column:2;grid-row:1;width:66px;height:66px;margin-left:6px}.header{grid-template-columns:35px minmax(0,1fr) auto}}
+@media(max-width:380px){.header>.header-logo{width:58px;height:58px;margin-left:2px}.header{padding-inline:12px;grid-template-columns:30px minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){.header-logo img{transition:none}}

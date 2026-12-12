@@ -26,7 +26,7 @@ function StoreLayout({ settings, cartCount, menuOpen, setMenuOpen }: { settings:
     <div className="announcement"><span>{settings.editorial_content.announcement}</span><i />{settings.shipping_text}</div>
     <header className="header">
       <button className="menu-toggle icon-button" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
-      <Link className="wordmark" to="/" aria-label={settings.store_name}><span className="wordmark-mark">M</span><span>{settings.store_name}<small>ALTA PERFUMARIA</small></span></Link>
+      <Link className="header-logo" to="/" aria-label={`${settings.store_name} — página inicial`}><img src="/matos-logo.webp" alt="Matos Alta Perfumaria" /></Link>
       <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Navegação principal">
         <Link to="/produtos" onClick={() => setMenuOpen(false)}>Catálogo</Link><Link to="/sobre" onClick={() => setMenuOpen(false)}>Sobre</Link><a href={wa} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Atendimento</a>
       </nav>

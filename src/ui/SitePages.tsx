@@ -51,16 +51,6 @@ export function HomePage({ settings, products }: { settings: StoreSettings; prod
       }
     } catch { /* A página continua normalmente se o armazenamento estiver indisponível. */ }
   }, [])
-  const [showIntro, setShowIntro] = useState(false)
-  const finishIntro = useCallback(() => setShowIntro(false), [])
-  useEffect(() => {
-    try {
-      if (!sessionStorage.getItem('matos-home-intro-seen')) {
-        sessionStorage.setItem('matos-home-intro-seen', '1')
-        setShowIntro(true)
-      }
-    } catch { /* A página continua normalmente se o armazenamento estiver indisponível. */ }
-  }, [])
   const featured = (products.filter((product) => product.is_featured).length ? products.filter((product) => product.is_featured) : products).slice(0, 3)
   return <main className="home-page">{showIntro && <HomeIntro onFinish={finishIntro} />}
     <section className="hero">

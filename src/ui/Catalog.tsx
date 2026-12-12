@@ -38,7 +38,7 @@ export default function Catalog({ products, loading, onAdd, canManageMedia, onMe
   </section>
 }
 
-function MediaControls({ product, onUpload }: { product: Product; onUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
+export function MediaControls({ product, onUpload }: { product: Product; onUpload: (product: Product, media: ValidatedMedia) => Promise<void> }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [capture, setCapture] = useState(false)
   const [message, setMessage] = useState('')

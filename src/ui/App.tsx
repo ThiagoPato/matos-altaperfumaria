@@ -8,6 +8,8 @@ import { supabase } from '../lib/supabase'
 import { type ValidatedMedia } from '../lib/media'
 import Catalog, { type CartLine } from './Catalog'
 import CartDrawer from './CartDrawer'
+import AdminPanel from './AdminPanel'
+import { syncStoreToGitHub } from '../lib/githubSync'
 
 const categories = ['Nicho', 'Importados', 'Árabes', 'Pronta entrega', 'Encomendas']
 const notes = [
@@ -84,10 +86,13 @@ export default function App() {
       throw new Error(`Arquivo enviado, mas não foi possível salvar sua referência: ${inserted.error.message}`)
     }
     await refreshProducts()
+    void syncStoreToGitHub()
   }
   const filtered = categories.filter((item) => item.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')))
   const wa = whatsappLink(settings)
   const cartCount = cartLines.reduce((sum, line) => sum + line.quantity, 0)
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/admin') return <AdminPanel />
 
   return <><div className="site" style={{ '--gold': settings.accent_color } as React.CSSProperties}>
     <div className="announcement"><span>Curadoria exclusiva</span><i />{settings.shipping_text}</div>

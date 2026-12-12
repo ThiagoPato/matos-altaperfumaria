@@ -43,10 +43,14 @@ begin
 
   if exists (
     select 1
-    from jsonb_array_elements(p_items) as item(value)
-    join public.products p on p.id = (value ->> 'product_id')::uuid
-    where p.availability = 'ready_to_ship'
-      and p.stock < (value ->> 'quantity')::integer
+    from (
+      select (value ->> 'product_id')::uuid as product_id,
+        sum((value ->> 'quantity')::integer) as quantity
+      from jsonb_array_elements(p_items) as item(value)
+      group by 1
+    ) requested
+    join public.products p on p.id = requested.product_id
+    where p.availability = 'ready_to_ship' and p.stock < requested.quantity
   ) then
     return jsonb_build_object('valid', false, 'message', 'Estoque insuficiente para um produto do carrinho.');
   end if;

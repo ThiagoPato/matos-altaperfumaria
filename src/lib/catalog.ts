@@ -29,14 +29,15 @@ export type Product = {
   product_media: ProductMedia[]
 }
 
-export async function loadProducts(): Promise<Product[]> {
+export async function loadProducts(includeInactive = false): Promise<Product[]> {
   if (!supabase) return []
-  const { data, error } = await supabase
+  let request = supabase
     .from('products')
     .select('*, product_media(*)')
-    .eq('is_active', true)
     .order('is_featured', { ascending: false })
     .order('name')
+  if (!includeInactive) request = request.eq('is_active', true)
+  const { data, error } = await request
   if (error || !data) return []
 
   return data.map((item) => ({

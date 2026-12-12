@@ -1,50 +1,62 @@
-# Matos Alta Perfumaria — Parte 1
+# Matos Alta Perfumaria
 
-Vitrine editorial em React + TypeScript + Vite. A experiência usa Motion para entradas progressivas e microinterações, CSS próprio para direção visual e movimento, e `prefers-reduced-motion` para respeitar a preferência de acessibilidade. Supabase JS lê as configurações públicas da loja; a vitrine combina os dados recebidos com defaults locais para manter uma apresentação completa quando o projeto ainda está sem conexão.
+Vitrine responsiva construída com React, TypeScript e Vite. Motion anima a entrada do conteúdo e o CSS próprio define a identidade editorial, com respeito a `prefers-reduced-motion`. Supabase fornece configurações, catálogo, mídia, cupons e pedidos. GitHub recebe um snapshot público do catálogo por meio de uma Supabase Edge Function.
 
-## Stack escolhida
+## Stack
 
-- **React 19 + TypeScript:** componentes reutilizáveis e tipagem explícita para identidade/configurações da loja.
-- **Vite:** servidor de desenvolvimento rápido e build estático adequado a hospedagem em CDN.
-- **Supabase JS:** leitura direta de configurações públicas da tabela `store_settings`; operações administrativas e segredos ficam para serviços seguros nas próximas etapas.
-- **Motion:** revelação progressiva e transições com suporte a `prefers-reduced-motion`.
-- **CSS nativo:** layout responsivo, tipografia editorial, parallax/ambiente leve e microinterações sem custo de uma camada visual adicional.
-- **Lucide React:** ícones consistentes e leves.
+- React + TypeScript e Vite para a interface e build estático.
+- Supabase JS para Auth, Postgres e Storage.
+- Supabase Edge Function para sincronizar o snapshot com GitHub sem expor tokens no navegador.
+- Motion e Lucide React para animações e ícones.
 
-## Estrutura
+## Configurar o Supabase
 
-```text
-src/
-  data/defaults.ts       Identidade e fallback inicial
-  lib/supabase.ts        Cliente público opcional
-  lib/settings.ts        Consulta e normalização de store_settings
-  ui/App.tsx             Landing page e componentes da vitrine
-  ui/styles.css          Tokens visuais, responsividade e animações
-  main.tsx               Entrada React
-index.html
-.env.example
-vite.config.ts
-```
+1. No Supabase, abra **SQL Editor → New query** e execute, nesta ordem:
+   - `supabase/schema.sql`
+   - `supabase/part2-cart-coupons.sql`
+   - `supabase/part3-create-order.sql`
+2. No **Storage → New bucket**, crie `product-images` como público, com limite de 5 MB e MIME `image/jpeg`, `image/png`, `image/webp`.
+3. Crie `product-videos` como público, com limite de 25 MB e MIME `video/mp4`, `video/webm`.
+4. A segunda migration configura as policies de upload/remoção para contas admin. Não abra upload público anônimo.
+5. Crie a conta do administrador em **Authentication → Users**. O login do painel usa Supabase Auth; a conta precisa ter `app_metadata.role` igual a `admin`, definido pelo painel/servidor confiável. Não use `user_metadata` para conceder permissões.
 
-## Desenvolvimento
+O schema permite leitura pública de configurações, produtos ativos, referências de mídia e promoções públicas. Dados pessoais dos pedidos e cupons privados ficam restritos à conta admin. O RPC `create_store_order` valida novamente preços, estoque e desconto no banco antes de gravar um pedido.
 
-1. Instale Node.js 20.19+ ou 22.12+.
-2. Copie `.env.example` para `.env.local`.
-3. Para carregar configurações remotas, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Sem elas, a vitrine usa os valores padrão.
-4. Instale dependências com `npm install` e inicie com `npm run dev`.
+## Configurar sincronização GitHub
 
-O contrato inicial desta etapa espera uma linha em `store_settings` com as colunas `store_name`, `instagram_handle`, `instagram_url`, `whatsapp_number`, `support_email`, `tagline`, `subtitle`, `editorial_line`, `cta_text`, `shipping_text`, `whatsapp_message` e `accent_color`. A Parte 3 deve criar a tabela e as políticas de leitura pública compatíveis com esse contrato.
+O painel invoca `supabase/functions/github-sync/index.ts` após alterações em configurações, produtos, mídia e descontos. A função exige um JWT de usuário com `app_metadata.role = admin`, consulta o banco com credencial de servidor, exclui cupons privados e pedidos do snapshot e grava `store-snapshot.json` no repositório. Cada tentativa cria ou atualiza um registro em `sync_logs`.
 
-### Segredos e deploy
+1. Instale e autentique o [Supabase CLI](https://supabase.com/docs/guides/cli).
+2. No diretório do projeto, associe o projeto Supabase e faça deploy:
 
-`.env.example` documenta as variáveis previstas para as integrações futuras. `VITE_*` é embutido no bundle; use ali somente URL e chave pública anon do Supabase. `GITHUB_TOKEN` e `ADMIN_AUTH_SECRET` devem existir apenas no ambiente server-side/CI da futura integração, nunca no navegador. A chave `service_role` do Supabase também nunca deve ser publicada. Configure os mesmos nomes no provedor de deploy e mantenha `.env.local` fora do Git.
+   ```sh
+   supabase link --project-ref SEU_PROJECT_REF
+   supabase functions deploy github-sync
+   ```
 
-## Catálogo, mídia e carrinho
+3. No **Edge Functions → Secrets** do Supabase, configure `GITHUB_TOKEN`, `GITHUB_REPOSITORY` no formato `ThiagoPato/matos-altaperfumaria` e `GITHUB_SYNC_BRANCH` como `main`. O token GitHub precisa de acesso de leitura e escrita a Contents desse repositório.
+4. As chaves Supabase de runtime são injetadas pelo Supabase. Não copie `service_role`/secret keys para o Cloudflare Pages, para o GitHub ou para variáveis `VITE_*`.
 
-O catálogo lê produtos ativos e suas referências de mídia em `products` e `product_media`. Para aplicar a cotação de promoções públicas e cupons, execute também `supabase/part2-cart-coupons.sql` no Supabase SQL Editor. Configure os buckets `product-images` (público, 5 MB, JPG/PNG/WebP) e `product-videos` (público, 25 MB, MP4/WebM) no Storage.
+## Rodar localmente
 
-O upload/câmera aparece para uma sessão Supabase cujo `app_metadata.role` seja `admin`; a validação de MIME e tamanho também acontece no navegador e os arquivos seguem para Storage, com apenas caminhos salvos no banco. A captura usa a câmera traseira como padrão e permite alternar para a frontal. O carrinho é guardado no `localStorage` deste dispositivo e o botão final envia o resumo ao WhatsApp para confirmação do atendimento.
+1. Use Node.js 22.12+.
+2. Copie `.env.example` para `.env.local` e configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e, opcionalmente, `VITE_GITHUB_REPOSITORY`.
+3. Execute `npm install` e `npm run dev`.
 
-## Próximas etapas
+Sem Supabase configurado, a loja mostra a identidade padrão e o catálogo informa que a curadoria está sendo preparada. O envio de pedido nesse modo vai direto para o WhatsApp e não é gravado no banco.
 
-O schema/pedidos e o painel ADM completo pertencem às Partes 3 e 4. O link “Área ADM” aponta para `/admin`, rota que será conectada ao fluxo de autenticação quando o painel for desenvolvido. Pedidos ainda não são gravados na tabela `orders` nesta etapa.
+## Cloudflare Pages
+
+- Framework: **Vite**
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Production branch: `main`
+- Environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e opcional `VITE_GITHUB_REPOSITORY`
+
+Cadastre as variáveis de produção e Preview conforme necessário. Faça um novo deploy depois de alterar variáveis de build.
+
+## Funcionalidades no painel
+
+O link **Área ADM** abre `/admin`, protegido por Supabase Auth e pela role administrativa. O painel edita identidade, produtos, mídia, descontos e estados dos pedidos; permite sincronizar com GitHub e ver o histórico. A câmera requer permissão do navegador e origem segura (HTTPS), como o domínio publicado do Cloudflare.
+
+Imagens são comprimidas no navegador e limitadas a 5 MB; vídeos são limitados a 25 MB. Os arquivos vão para Storage e a tabela `product_media` guarda somente as referências.

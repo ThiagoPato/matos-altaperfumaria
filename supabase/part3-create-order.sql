@@ -24,6 +24,7 @@ declare
   v_coupon text;
   v_quote jsonb;
   v_items_snapshot jsonb;
+  v_usd_rate numeric(12,6) := 0;
   v_order public.orders%rowtype;
 begin
   if length(v_name) < 2 or length(v_name) > 120 then
@@ -96,11 +97,16 @@ begin
     return jsonb_build_object('success', false, 'message', coalesce(v_quote ->> 'message', 'Cupom inválido.'));
   end if;
 
+  select coalesce(s.usd_rate, 0) into v_usd_rate from public.store_settings s where s.id = true;
+
   select jsonb_agg(jsonb_build_object(
     'product_id', p.id,
     'name', p.name,
     'slug', p.slug,
     'category', p.category,
+    'base_currency', p.base_currency,
+    'base_price', p.base_price,
+    'usd_rate', case when p.base_currency = 'USD' then v_usd_rate else null end,
     'quantity', (value ->> 'quantity')::integer,
     'unit_price', p.price,
     'line_total', p.price * (value ->> 'quantity')::integer

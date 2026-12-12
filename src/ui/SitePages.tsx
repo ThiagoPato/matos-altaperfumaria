@@ -26,6 +26,20 @@ function OrbitalRings() {
   </div>
 }
 
+function HomeIntro({ onFinish }: { onFinish: () => void }) {
+  const reduced = useReducedMotion()
+  useEffect(() => {
+    const timer = window.setTimeout(onFinish, reduced ? 650 : 1900)
+    return () => window.clearTimeout(timer)
+  }, [onFinish, reduced])
+  return <div className={reduced ? "page-intro page-intro-reduced" : "page-intro"} role="status" aria-label="Matos Alta Perfumaria">
+    <div className="page-intro-mark">M<span>A</span></div>
+    <span className="page-intro-rule" />
+    <strong>MATOS</strong>
+    <small>ALTA PERFUMARIA</small>
+  </div>
+}
+
 export function HomePage({ settings, products }: { settings: StoreSettings; products: Product[] }) {
   const [showIntro, setShowIntro] = useState(false)
   const finishIntro = useCallback(() => setShowIntro(false), [])
@@ -37,8 +51,18 @@ export function HomePage({ settings, products }: { settings: StoreSettings; prod
       }
     } catch { /* A página continua normalmente se o armazenamento estiver indisponível. */ }
   }, [])
+  const [showIntro, setShowIntro] = useState(false)
+  const finishIntro = useCallback(() => setShowIntro(false), [])
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem('matos-home-intro-seen')) {
+        sessionStorage.setItem('matos-home-intro-seen', '1')
+        setShowIntro(true)
+      }
+    } catch { /* A página continua normalmente se o armazenamento estiver indisponível. */ }
+  }, [])
   const featured = (products.filter((product) => product.is_featured).length ? products.filter((product) => product.is_featured) : products).slice(0, 3)
-  return <main className="home-page">
+  return <main className="home-page">{showIntro && <HomeIntro onFinish={finishIntro} />}
     <section className="hero">
       <div className="hero-grain" />
       <div className="hero-copy"><Reveal><p className="eyebrow"><span className="eyebrow-line" /> {settings.editorial_content.hero_eyebrow}</p></Reveal>

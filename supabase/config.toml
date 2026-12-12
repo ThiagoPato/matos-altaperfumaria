@@ -1,0 +1,2 @@
+[functions.usd-rate]
+verify_jwt = false

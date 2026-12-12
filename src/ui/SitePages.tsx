@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Instagram, Mail, MessageCircle, PackageCheck, Phone, Send, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -158,7 +158,7 @@ export function ContactPage({ settings }: { settings: StoreSettings }) {
   const [message, setMessage] = useState('')
   const [orderCode, setOrderCode] = useState('')
   const whatsapp = whatsappLink(settings)
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const text = [
       'Olá! Vim pelo site da ' + settings.store_name + '.',

@@ -11,6 +11,8 @@ export type StoreSettings = {
   shipping_text: string
   whatsapp_message: string
   accent_color: string
+  usd_rate: number
+  last_usd_sync: string | null
   editorial_content: EditorialContent
 }
 
@@ -48,6 +50,8 @@ export const defaultSettings: StoreSettings = {
   shipping_text: 'Uma curadoria especial, entregue em todo o Brasil.',
   whatsapp_message: 'Olá! Gostaria de conhecer a curadoria da Matos Alta Perfumaria.',
   accent_color: '#c8a66a',
+  usd_rate: 0,
+  last_usd_sync: null,
   editorial_content: {
     announcement: 'Curadoria exclusiva',
     hero_eyebrow: 'A arte de ser inesquecível',

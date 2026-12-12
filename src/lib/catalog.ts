@@ -17,6 +17,9 @@ export type Product = {
   description: string
   category: string
   price: number
+  base_currency: 'USD' | 'BRL'
+  base_price: number
+  base_compare_at_price: number | null
   compare_at_price: number | null
   availability: 'ready_to_ship' | 'preorder'
   olfactive_families: string[]
